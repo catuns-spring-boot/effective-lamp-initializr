@@ -64,6 +64,11 @@
 				<version>${revision}</version>
 				<type>test-jar</type>
 			</dependency>
+            <dependency>
+                <groupId>xyz.catuns.initializr</groupId>
+                <artifactId>initializr-generator-yaml</artifactId>
+                <version>${revision}</version>
+            </dependency>
 		</dependencies>
 	</dependencyManagement>
 
