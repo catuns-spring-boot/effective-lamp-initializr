@@ -1,6 +1,5 @@
 package io.spring.initializr.generator.spring.properties;
 
-import io.spring.initializr.generator.project.ProjectDescription;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -12,11 +11,11 @@ import java.util.Map;
 /**
  * Extended ApplicationProperties that supports multiple Spring profiles.
  */
-public class ProfileAwareApplicationProperties extends ApplicationProperties {
+public class ProfiledProperties extends ApplicationProperties {
 
     private final Map<String, ApplicationProperties> profileProperties = new LinkedHashMap<>();
 
-    public ProfileAwareApplicationProperties() {
+    public ProfiledProperties() {
         initializeProfiles();
     }
 
@@ -34,6 +33,15 @@ public class ProfileAwareApplicationProperties extends ApplicationProperties {
     public ApplicationProperties forProfile(String profile) {
         return profileProperties.computeIfAbsent(profile, k -> new ApplicationProperties());
     }
+    /**
+     * Get properties for a specific profile.
+     */
+    public ApplicationProperties forProfile(ProfileType profileType) {
+        if (profileType.equals(ProfileType.DEFAULT)) {
+            return this;
+        }
+        return forProfile(profileType.getProfileName());
+    }
 
     /**
      * Check if a profile exists.
@@ -47,6 +55,14 @@ public class ProfileAwareApplicationProperties extends ApplicationProperties {
      */
     public Iterable<String> getProfiles() {
         return profileProperties.keySet();
+    }
+
+    public void writeYaml(PrintWriter writer) {
+        super.writeYaml(writer);
+    }
+
+    public void writeProperties(PrintWriter writer) {
+        super.writeProperties(writer);
     }
 
     /**
