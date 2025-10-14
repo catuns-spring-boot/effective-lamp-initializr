@@ -31,10 +31,10 @@ import org.springframework.context.annotation.Bean;
  */
 @ProjectGenerationConfiguration
 class ApplicationPropertiesProjectGenerationConfiguration {
-
+    
 	@Bean
 	ApplicationProperties applicationProperties(ObjectProvider<ApplicationPropertiesCustomizer> customizers) {
-		ApplicationProperties properties = new ApplicationProperties();
+		ApplicationProperties properties = new ProfileAwareApplicationProperties();
 		customizers.orderedStream().forEach((customizer) -> customizer.customize(properties));
 		return properties;
 	}
