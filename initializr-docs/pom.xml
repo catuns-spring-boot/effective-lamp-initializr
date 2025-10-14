@@ -3,7 +3,7 @@
 		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<parent>
-		<groupId>io.spring.initializr</groupId>
+		<groupId>xyz.catuns.initializr</groupId>
 		<artifactId>initializr-parent</artifactId>
 		<version>${revision}</version>
 		<relativePath>../initializr-parent/pom.xml</relativePath>
@@ -24,32 +24,32 @@
 
 	<dependencies>
 		<dependency>
-			<groupId>io.spring.initializr</groupId>
+			<groupId>xyz.catuns.initializr</groupId>
 			<artifactId>initializr-actuator</artifactId>
 			<optional>true</optional>
 		</dependency>
 		<dependency>
-			<groupId>io.spring.initializr</groupId>
+			<groupId>xyz.catuns.initializr</groupId>
 			<artifactId>initializr-generator</artifactId>
 			<optional>true</optional>
 		</dependency>
 		<dependency>
-			<groupId>io.spring.initializr</groupId>
+			<groupId>xyz.catuns.initializr</groupId>
 			<artifactId>initializr-generator-spring</artifactId>
 			<optional>true</optional>
 		</dependency>
 		<dependency>
-			<groupId>io.spring.initializr</groupId>
+			<groupId>xyz.catuns.initializr</groupId>
 			<artifactId>initializr-generator-test</artifactId>
 			<optional>true</optional>
 		</dependency>
 		<dependency>
-			<groupId>io.spring.initializr</groupId>
+			<groupId>xyz.catuns.initializr</groupId>
 			<artifactId>initializr-metadata</artifactId>
 			<optional>true</optional>
 		</dependency>
 		<dependency>
-			<groupId>io.spring.initializr</groupId>
+			<groupId>xyz.catuns.initializr</groupId>
 			<artifactId>initializr-web</artifactId>
 			<optional>true</optional>
 		</dependency>
@@ -132,7 +132,7 @@
 								<configuration>
 									<artifactItems>
 										<artifactItem>
-											<groupId>io.spring.initializr</groupId>
+											<groupId>xyz.catuns.initializr</groupId>
 											<artifactId>initializr-web</artifactId>
 											<version>${project.version}</version>
 											<classifier>snippets</classifier>

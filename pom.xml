@@ -2,16 +2,16 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
-	<groupId>io.spring.initializr</groupId>
+	<groupId>xyz.catuns.initializr</groupId>
 	<artifactId>initializr</artifactId>
 	<version>${revision}</version>
 	<packaging>pom</packaging>
 	<name>Spring Initializr</name>
 	<description>JVM-based project generator</description>
-	<url>https://github.com/spring-io/initializr</url>
+	<url>https://github.com/catuns-spring-boot/effective-lamp-initializr</url>
 	<organization>
-		<name>Broadcom Inc.</name>
-		<url>https://www.spring.io</url>
+		<name>DCAT Technologies.</name>
+		<url>https://www.catuns.xyz</url>
 	</organization>
 	<licenses>
 		<license>
@@ -26,18 +26,18 @@
 	</scm>
 	<developers>
 		<developer>
-			<name>Spring</name>
-			<email>ask@spring.io</email>
+			<name>Devin</name>
+			<email>ask@catuns.xyz</email>
 			<organization>Broadcom Inc.</organization>
-			<organizationUrl>https://www.spring.io</organizationUrl>
+			<organizationUrl>https://www.catuns.xyz</organizationUrl>
 		</developer>
 	</developers>
 
 	<properties>
-		<revision>0.22.1-SNAPSHOT</revision>
-		<git.url>https://github.com/spring-io/initializr</git.url>
-		<git.connection>scm:git:https://github.com/spring-io/initializr</git.connection>
-		<git.developerConnection>scm:git:ssh://git@github.com/spring-io/initializr.git</git.developerConnection>
+		<revision>1.0.0-SNAPSHOT</revision>
+		<git.url>https://github.com/catuns-spring-boot/effective-lamp-initializr</git.url>
+		<git.connection>scm:git:https://github.com/catuns-spring-boot/effective-lamp-initializr</git.connection>
+		<git.developerConnection>scm:git:ssh://git@github.com/catuns-spring-boot/effective-lamp-initializr.git</git.developerConnection>
 		<main.basedir>${basedir}</main.basedir>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 	</properties>

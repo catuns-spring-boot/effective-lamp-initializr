@@ -3,7 +3,7 @@
 		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<parent>
-		<groupId>io.spring.initializr</groupId>
+		<groupId>xyz.catuns.initializr</groupId>
 		<artifactId>initializr</artifactId>
 		<version>${revision}</version>
 		<relativePath>../pom.xml</relativePath>
@@ -24,42 +24,42 @@
 	<dependencyManagement>
 		<dependencies>
 			<dependency>
-				<groupId>io.spring.initializr</groupId>
+				<groupId>xyz.catuns.initializr</groupId>
 				<artifactId>initializr-actuator</artifactId>
 				<version>${revision}</version>
 			</dependency>
 			<dependency>
-				<groupId>io.spring.initializr</groupId>
+				<groupId>xyz.catuns.initializr</groupId>
 				<artifactId>initializr-generator</artifactId>
 				<version>${revision}</version>
 			</dependency>
 			<dependency>
-				<groupId>io.spring.initializr</groupId>
+				<groupId>xyz.catuns.initializr</groupId>
 				<artifactId>initializr-generator-spring</artifactId>
 				<version>${revision}</version>
 			</dependency>
 			<dependency>
-				<groupId>io.spring.initializr</groupId>
+				<groupId>xyz.catuns.initializr</groupId>
 				<artifactId>initializr-generator-test</artifactId>
 				<version>${revision}</version>
 			</dependency>
 			<dependency>
-				<groupId>io.spring.initializr</groupId>
+				<groupId>xyz.catuns.initializr</groupId>
 				<artifactId>initializr-metadata</artifactId>
 				<version>${revision}</version>
 			</dependency>
 			<dependency>
-				<groupId>io.spring.initializr</groupId>
+				<groupId>xyz.catuns.initializr</groupId>
 				<artifactId>initializr-version-resolver</artifactId>
 				<version>${revision}</version>
 			</dependency>
 			<dependency>
-				<groupId>io.spring.initializr</groupId>
+				<groupId>xyz.catuns.initializr</groupId>
 				<artifactId>initializr-web</artifactId>
 				<version>${revision}</version>
 			</dependency>
 			<dependency>
-				<groupId>io.spring.initializr</groupId>
+				<groupId>xyz.catuns.initializr</groupId>
 				<artifactId>initializr-web</artifactId>
 				<version>${revision}</version>
 				<type>test-jar</type>
