@@ -11,49 +11,43 @@ import org.springframework.core.Ordered;
  */
 public class CustomParentPomContributor implements BuildCustomizer<MavenBuild>, Ordered {
 
-    private final ProjectDescription description;
-    private final String customParentGroupId;
-    private final String customParentArtifactId;
-    private final String customParentVersion;
+	private final ProjectDescription description;
 
-    public CustomParentPomContributor(
-            ProjectDescription description,
-            String customParentGroupId,
-            String customParentArtifactId,
-            String customParentVersion) {
-        this.description = description;
-        this.customParentGroupId = customParentGroupId;
-        this.customParentArtifactId = customParentArtifactId;
-        this.customParentVersion = customParentVersion;
-    }
+	private final String customParentGroupId;
 
-    @Override
-    public void customize(MavenBuild build) {
-        String projectType = description.getRequestedDependencies()
-                .get("type") != null ?
-                description.getRequestedDependencies().get("type").getType() :
-                "maven-project";
+	private final String customParentArtifactId;
 
-        if ("parent-starter".equals(projectType)) {
-            // Generate as parent starter module
-            build.settings()
-                    .packaging("pom")
-                    .description("Parent starter for " + description.getName());
+	private final String customParentVersion;
 
-            // Add modules if specified
-            // build.settings().modules(Arrays.asList("core", "api"));
+	public CustomParentPomContributor(ProjectDescription description, String customParentGroupId,
+			String customParentArtifactId, String customParentVersion) {
+		this.description = description;
+		this.customParentGroupId = customParentGroupId;
+		this.customParentArtifactId = customParentArtifactId;
+		this.customParentVersion = customParentVersion;
+	}
 
-        } else {
-            build.settings().parent(
-                    customParentGroupId,
-                    customParentArtifactId,
-                    customParentVersion
-            );
-        }
-    }
+	@Override
+	public void customize(MavenBuild build) {
+		String projectType = description.getRequestedDependencies().get("type") != null
+				? description.getRequestedDependencies().get("type").getType() : "maven-project";
 
-    @Override
-    public int getOrder() {
-        return Ordered.HIGHEST_PRECEDENCE; // Execute before other build customizers
-    }
+		if ("parent-starter".equals(projectType)) {
+			// Generate as parent starter module
+			build.settings().packaging("pom").description("Parent starter for " + description.getName());
+
+			// Add modules if specified
+			// build.settings().modules(Arrays.asList("core", "api"));
+
+		}
+		else {
+			build.settings().parent(customParentGroupId, customParentArtifactId, customParentVersion);
+		}
+	}
+
+	@Override
+	public int getOrder() {
+		return Ordered.HIGHEST_PRECEDENCE; // Execute before other build customizers
+	}
+
 }

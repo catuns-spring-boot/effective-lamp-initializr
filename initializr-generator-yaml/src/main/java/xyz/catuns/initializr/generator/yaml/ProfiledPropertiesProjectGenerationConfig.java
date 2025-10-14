@@ -9,16 +9,16 @@ import xyz.catuns.initializr.generator.yaml.customizers.ProfiledPropertiesCustom
 @ProjectGenerationConfiguration
 public class ProfiledPropertiesProjectGenerationConfig {
 
-    @Bean
-    ProfiledProperties profiledApplicationProperties(ObjectProvider<ProfiledPropertiesCustomizer> customizers) {
-        ProfiledProperties profiles = new ProfiledProperties();
-        customizers.orderedStream().forEach(
-                (customizer) -> customizer.customize(profiles));
-        return profiles;
-    }
+	@Bean
+	ProfiledProperties profiledApplicationProperties(ObjectProvider<ProfiledPropertiesCustomizer> customizers) {
+		ProfiledProperties profiles = new ProfiledProperties();
+		customizers.orderedStream().forEach((customizer) -> customizer.customize(profiles));
+		return profiles;
+	}
 
-    @Bean
-    ProfiledPropertiesContributor profiledApplicationPropertiesContributor(ProfiledProperties properties) {
-        return new ProfiledPropertiesContributor(properties);
-    }
+	@Bean
+	ProfiledPropertiesContributor profiledApplicationPropertiesContributor(ProfiledProperties properties) {
+		return new ProfiledPropertiesContributor(properties);
+	}
+
 }

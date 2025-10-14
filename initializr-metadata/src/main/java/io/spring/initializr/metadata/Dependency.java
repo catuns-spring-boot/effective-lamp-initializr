@@ -39,26 +39,26 @@ import org.springframework.util.StringUtils;
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class Dependency extends MetadataElement implements Describable {
 
-    /**
-     * Custom metadata for enhanced generation
-     */
-    @JsonIgnore
-    private CustomDependencyMetadata customMetadata;
+	/**
+	 * Custom metadata for enhanced generation.
+	 */
+	@JsonIgnore
+	private CustomDependencyMetadata customMetadata;
 
-    public CustomDependencyMetadata getCustomMetadata() {
-        if (customMetadata == null) {
-            customMetadata = new CustomDependencyMetadata();
-        }
-        return customMetadata;
-    }
+	public CustomDependencyMetadata getCustomMetadata() {
+		if (this.customMetadata == null) {
+			this.customMetadata = new CustomDependencyMetadata();
+		}
+		return this.customMetadata;
+	}
 
-    public void setCustomMetadata(CustomDependencyMetadata customMetadata) {
-        this.customMetadata = customMetadata;
-    }
+	public void setCustomMetadata(CustomDependencyMetadata customMetadata) {
+		this.customMetadata = customMetadata;
+	}
 
-    public boolean hasCustomMetadata() {
-        return customMetadata != null;
-    }
+	public boolean hasCustomMetadata() {
+		return this.customMetadata != null;
+	}
 
 	/**
 	 * Compile Scope.

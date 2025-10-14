@@ -7,21 +7,20 @@ import static io.spring.initializr.generator.spring.properties.ProfileType.*;
 
 public interface ProfileAwareCustomizer extends ProfiledPropertiesCustomizer {
 
-    @Override
-    default void customize(ProfiledProperties properties) {
-        customizeDefault(properties.forProfile(DEFAULT));
-        customizeLocal(properties.forProfile(LOCAL));
-        customizeProd(properties.forProfile(PROD));
-        customizeDev(properties.forProfile(DEV));
-    }
+	@Override
+	default void customize(ProfiledProperties properties) {
+		customizeDefault(properties.forProfile(DEFAULT));
+		customizeLocal(properties.forProfile(LOCAL));
+		customizeProd(properties.forProfile(PROD));
+		customizeDev(properties.forProfile(DEV));
+	}
 
-    void customizeDev(ApplicationProperties applicationProperties);
+	void customizeDev(ApplicationProperties applicationProperties);
 
-    void customizeProd(ApplicationProperties applicationProperties);
+	void customizeProd(ApplicationProperties applicationProperties);
 
-    void customizeLocal(ApplicationProperties applicationProperties);
+	void customizeLocal(ApplicationProperties applicationProperties);
 
-    void customizeDefault(ApplicationProperties applicationProperties);
-
+	void customizeDefault(ApplicationProperties applicationProperties);
 
 }

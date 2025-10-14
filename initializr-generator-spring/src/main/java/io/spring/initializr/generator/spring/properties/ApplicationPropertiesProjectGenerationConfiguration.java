@@ -34,7 +34,7 @@ import org.springframework.context.annotation.Bean;
 class ApplicationPropertiesProjectGenerationConfiguration {
 
 	@Bean
-    @ConditionalOnMissingBean(ProfiledProperties.class)
+	@ConditionalOnMissingBean(ProfiledProperties.class)
 	ApplicationProperties applicationProperties(ObjectProvider<ApplicationPropertiesCustomizer> customizers) {
 		ApplicationProperties properties = new ProfiledProperties();
 		customizers.orderedStream().forEach((customizer) -> customizer.customize(properties));

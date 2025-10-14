@@ -1,6 +1,5 @@
 package xyz.catuns.initializr.generator.yaml.customizers;
 
-
 import io.spring.initializr.generator.spring.properties.ApplicationProperties;
 import io.spring.initializr.generator.spring.properties.ProfiledProperties;
 
@@ -12,9 +11,10 @@ import io.spring.initializr.generator.spring.properties.ProfiledProperties;
 @FunctionalInterface
 public interface ProfiledPropertiesCustomizer {
 
-    /**
-     * Customizes the project's {@link ProfiledProperties}.
-     * @param properties the properties to customize
-     */
-    void customize(ProfiledProperties properties);
+	/**
+	 * Customizes the project's {@link ProfiledProperties}.
+	 * @param properties the properties to customize
+	 */
+	void customize(ProfiledProperties properties);
+
 }
