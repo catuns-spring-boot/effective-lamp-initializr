@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>xyz.catuns.initializr</groupId>
+        <artifactId>initializr-parent</artifactId>
+        <version>${revision}</version>
+        <relativePath>../initializr-parent/pom.xml</relativePath>
+    </parent>
+
+    <artifactId>initializr-generator-yaml</artifactId>
+    <name>Spring Initializr :: Generator (Application Yaml)</name>
+    <description>YAML configuration file generation</description>
+
+    <properties>
+        <main.basedir>${basedir}/..</main.basedir>
+    </properties>
+    <scm>
+        <url>${git.url}</url>
+        <connection>${git.connection}</connection>
+        <developerConnection>${git.developerConnection}</developerConnection>
+    </scm>
+
+    <dependencies>
+        <dependency>
+            <groupId>xyz.catuns.initializr</groupId>
+            <artifactId>initializr-metadata</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>xyz.catuns.initializr</groupId>
+            <artifactId>initializr-generator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>xyz.catuns.initializr</groupId>
+            <artifactId>initializr-generator-spring</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-autoconfigure</artifactId>
+        </dependency>
+
+        <!-- YAML processing -->
+        <dependency>
+            <groupId>org.yaml</groupId>
+            <artifactId>snakeyaml</artifactId>
+        </dependency>
+
+        <!-- Testing -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+</project>
