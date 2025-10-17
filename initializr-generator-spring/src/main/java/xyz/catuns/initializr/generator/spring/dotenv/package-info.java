@@ -1,0 +1,1 @@
+package xyz.catuns.initializr.generator.spring.dotenv;

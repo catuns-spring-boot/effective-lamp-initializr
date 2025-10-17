@@ -6,8 +6,10 @@ import org.apache.commons.logging.LogFactory;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -82,7 +84,8 @@ public class ApplicationPropertiesContainer {
 					fileName = "application-" + profile + ".yml";
 				}
 				Path profileYaml = resourcesDir.resolve(fileName);
-				try (PrintWriter writer = new PrintWriter(Files.newBufferedWriter(profileYaml))) {
+				try (PrintWriter writer = new PrintWriter(Files.newOutputStream(profileYaml, StandardOpenOption.APPEND), false,
+                        StandardCharsets.UTF_8)) {
 					props.writeYaml(writer);
 				}
 			}
