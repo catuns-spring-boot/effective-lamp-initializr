@@ -1,5 +1,9 @@
 package io.spring.initializr.generator.spring.properties;
 
+import xyz.catuns.initializr.generator.spring.properties.ProfileType;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Files;
@@ -12,9 +16,12 @@ import java.util.Map;
  */
 public class ProfiledProperties extends ApplicationProperties {
 
+	private static final Log log = LogFactory.getLog(ProfiledProperties.class);
+
 	private final Map<String, ApplicationProperties> profileProperties = new LinkedHashMap<>();
 
 	public ProfiledProperties() {
+		log.info("Initializing property profiles");
 		initializeProfiles();
 	}
 
@@ -71,11 +78,11 @@ public class ProfiledProperties extends ApplicationProperties {
 	public void contributeAll(Path resourcesDir) throws IOException {
 		Files.createDirectories(resourcesDir);
 
-		// Write main application.yml
-		Path mainYaml = resourcesDir.resolve("application.yml");
-		try (PrintWriter writer = new PrintWriter(Files.newBufferedWriter(mainYaml))) {
-			this.writeYaml(writer);
-		}
+//		 Write main application.yml
+		 Path mainYaml = resourcesDir.resolve("application.yml");
+		 try (PrintWriter writer = new PrintWriter(Files.newBufferedWriter(mainYaml))) {
+		 this.writeYaml(writer);
+		 }
 
 		// Write profile-specific YAMLs
 		for (Map.Entry<String, ApplicationProperties> entry : profileProperties.entrySet()) {

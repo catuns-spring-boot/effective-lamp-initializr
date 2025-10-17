@@ -41,13 +41,13 @@ class ApplicationPropertiesProjectGenerationConfiguration {
 		return properties;
 	}
 
-	@Bean
+	 @Bean
 	@ConditionalOnConfigurationFileFormat(PropertiesFormat.ID)
 	ApplicationPropertiesContributor applicationPropertiesContributor(ApplicationProperties applicationProperties) {
 		return new ApplicationPropertiesContributor(applicationProperties);
 	}
 
-	@Bean
+	 @Bean
 	@ConditionalOnConfigurationFileFormat(YamlFormat.ID)
 	ApplicationYamlPropertiesContributor applicationYamlPropertiesContributor(
 			ApplicationProperties applicationProperties) {

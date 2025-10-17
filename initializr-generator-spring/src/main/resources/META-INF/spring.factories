@@ -9,4 +9,5 @@ io.spring.initializr.generator.spring.code.kotlin.KotlinProjectGenerationConfigu
 io.spring.initializr.generator.spring.configuration.ApplicationConfigurationProjectGenerationConfiguration,\
 io.spring.initializr.generator.spring.documentation.HelpDocumentProjectGenerationConfiguration,\
 io.spring.initializr.generator.spring.properties.ApplicationPropertiesProjectGenerationConfiguration,\
+xyz.catuns.initializr.generator.spring.properties.ProfiledPropertiesProjectGenerationConfig,\
 io.spring.initializr.generator.spring.scm.git.GitProjectGenerationConfiguration

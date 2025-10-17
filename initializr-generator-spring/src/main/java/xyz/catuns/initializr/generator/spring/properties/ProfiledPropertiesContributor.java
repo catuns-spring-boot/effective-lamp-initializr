@@ -12,7 +12,7 @@
  * limitations under the License.
  */
 
-package xyz.catuns.initializr.generator.yaml;
+package xyz.catuns.initializr.generator.spring.properties;
 
 import io.spring.initializr.generator.project.contributor.ProjectContributor;
 import io.spring.initializr.generator.spring.properties.ProfiledProperties;

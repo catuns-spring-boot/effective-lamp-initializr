@@ -12,11 +12,8 @@
  * limitations under the License.
  */
 
-package xyz.catuns.initializr.generator.yaml;
+package xyz.catuns.initializr.generator.spring.properties;
 
-import io.spring.initializr.generator.spring.properties.ApplicationProperties;
-import io.spring.initializr.generator.spring.properties.ApplicationPropertiesContributor;
-import io.spring.initializr.generator.spring.properties.ProfileType;
 import io.spring.initializr.generator.spring.properties.ProfiledProperties;
 import io.spring.initializr.generator.test.project.ProjectStructure;
 import org.assertj.core.api.Assertions;
@@ -28,8 +25,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
-
 
 class ProfiledPropertiesContributorTest {
 
@@ -39,9 +34,9 @@ class ProfiledPropertiesContributorTest {
     @Test
     @DisplayName("configuration with default settings")
     void configurationWithDefaultSettings() throws IOException {
-        new ProfiledPropertiesContributor(new ProfiledProperties())
-                .contribute(directory);
-        Assertions.assertThat(new ProjectStructure(this.directory)).textFile("src/main/resources/application.yml")
+        new ProfiledPropertiesContributor(new ProfiledProperties()).contribute(directory);
+        Assertions.assertThat(new ProjectStructure(this.directory))
+                .textFile("src/main/resources/application.yml")
                 .isEmpty();
     }
 
@@ -59,9 +54,9 @@ class ProfiledPropertiesContributorTest {
     @Test
     @DisplayName("should add profile")
     void shouldAddProfile() throws IOException {
-        new ProfiledPropertiesContributor(new ProfiledProperties())
-                .contribute(directory);
-        Assertions.assertThat(new ProjectStructure(this.directory)).textFile("src/main/resources/application-dev.yml")
+        new ProfiledPropertiesContributor(new ProfiledProperties()).contribute(directory);
+        Assertions.assertThat(new ProjectStructure(this.directory))
+                .textFile("src/main/resources/application-dev.yml")
                 .isEmpty();
     }
 
@@ -77,4 +72,5 @@ class ProfiledPropertiesContributorTest {
                 .contains("spring:", "  application:", "    name: test");
 
     }
+
 }
