@@ -38,16 +38,13 @@ public class ParentPomContributor implements BuildCustomizer<MavenBuild>, Ordere
 
     private final ProjectDescription description;
 
-    private final Version platformVersion;
-
     private final BuildMetadataResolver buildMetadataResolver;
 
 
     public ParentPomContributor(InitializrMetadata metadata, ProjectDescription projectDescription) {
         this.metadata = metadata;
-        this.platformVersion = projectDescription.getPlatformVersion();
         this.description = projectDescription;
-        buildMetadataResolver = new BuildMetadataResolver(metadata, this.platformVersion);
+        buildMetadataResolver = new BuildMetadataResolver(metadata, this.description.getPlatformVersion());
     }
 
     @Override
