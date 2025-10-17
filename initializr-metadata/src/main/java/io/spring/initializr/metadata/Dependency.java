@@ -29,6 +29,8 @@ import io.spring.initializr.generator.version.VersionRange;
 
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
+import xyz.catuns.initializr.metadata.CustomDependencyMetadata;
+import xyz.catuns.initializr.metadata.DependencyType;
 
 /**
  * Meta-data for a dependency. Each dependency has a primary identifier and an arbitrary
@@ -59,6 +61,31 @@ public class Dependency extends MetadataElement implements Describable {
 	public boolean hasCustomMetadata() {
 		return this.customMetadata != null;
 	}
+
+    /**
+     * Dependency type - can be "dependency", "parent-pom", "bom", etc.
+     */
+    private DependencyType dependencyType = DependencyType.DEPENDENCY;
+
+    public DependencyType getDependencyType() {
+        return dependencyType;
+    }
+
+    public void setDependencyType(DependencyType dependencyType) {
+        this.dependencyType = dependencyType;
+    }
+
+    public boolean isParentPom() {
+        return dependencyType == DependencyType.PARENT_POM;
+    }
+
+    public boolean isBom() {
+        return dependencyType == DependencyType.BOM;
+    }
+
+    public boolean isRegularDependency() {
+        return dependencyType == DependencyType.DEPENDENCY;
+    }
 
 	/**
 	 * Compile Scope.
