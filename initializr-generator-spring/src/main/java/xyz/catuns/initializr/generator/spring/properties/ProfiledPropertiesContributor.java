@@ -15,7 +15,7 @@
 package xyz.catuns.initializr.generator.spring.properties;
 
 import io.spring.initializr.generator.project.contributor.ProjectContributor;
-import io.spring.initializr.generator.spring.properties.ProfiledProperties;
+import io.spring.initializr.generator.spring.properties.ApplicationPropertiesContainer;
 import org.springframework.core.Ordered;
 
 import java.io.IOException;
@@ -27,9 +27,9 @@ import java.nio.file.Path;
  */
 public class ProfiledPropertiesContributor implements ProjectContributor, Ordered {
 
-	private final ProfiledProperties properties;
+	private final ApplicationPropertiesContainer properties;
 
-	public ProfiledPropertiesContributor(ProfiledProperties properties) {
+	public ProfiledPropertiesContributor(ApplicationPropertiesContainer properties) {
 		this.properties = properties;
 	}
 

@@ -1,102 +1,19 @@
+/*
+ * Copyright 2012 - present the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package io.spring.initializr.generator.spring.properties;
 
-import xyz.catuns.initializr.generator.spring.properties.ProfileType;
-import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
-
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.LinkedHashMap;
-import java.util.Map;
-
-/**
- * Extended ApplicationProperties that supports multiple Spring profiles.
- */
 public class ProfiledProperties extends ApplicationProperties {
-
-	private static final Log log = LogFactory.getLog(ProfiledProperties.class);
-
-	private final Map<String, ApplicationProperties> profileProperties = new LinkedHashMap<>();
-
-	public ProfiledProperties() {
-		log.info("Initializing property profiles");
-		initializeProfiles();
-	}
-
-	private void initializeProfiles() {
-		// Create properties for each profile
-		profileProperties.put("dev", new ApplicationProperties());
-		profileProperties.put("local", new ApplicationProperties());
-		profileProperties.put("docker", new ApplicationProperties());
-		profileProperties.put("prod", new ApplicationProperties());
-	}
-
-	/**
-	 * Get properties for a specific profile.
-	 */
-	public ApplicationProperties forProfile(String profile) {
-		return profileProperties.computeIfAbsent(profile, k -> new ApplicationProperties());
-	}
-
-	/**
-	 * Get properties for a specific profile.
-	 */
-	public ApplicationProperties forProfile(ProfileType profileType) {
-		if (profileType.equals(ProfileType.DEFAULT)) {
-			return this;
-		}
-		return forProfile(profileType.getProfileName());
-	}
-
-	/**
-	 * Check if a profile exists.
-	 */
-	public boolean hasProfile(String profile) {
-		return profileProperties.containsKey(profile);
-	}
-
-	/**
-	 * Get all profile names.
-	 */
-	public Iterable<String> getProfiles() {
-		return profileProperties.keySet();
-	}
-
-	public void writeYaml(PrintWriter writer) {
-		super.writeYaml(writer);
-	}
-
-	public void writeProperties(PrintWriter writer) {
-		super.writeProperties(writer);
-	}
-
-	/**
-	 * Contribute all YAML files (main + profiles) to the project.
-	 */
-	public void contributeAll(Path resourcesDir) throws IOException {
-		Files.createDirectories(resourcesDir);
-
-//		 Write main application.yml
-		 Path mainYaml = resourcesDir.resolve("application.yml");
-		 try (PrintWriter writer = new PrintWriter(Files.newBufferedWriter(mainYaml))) {
-		 this.writeYaml(writer);
-		 }
-
-		// Write profile-specific YAMLs
-		for (Map.Entry<String, ApplicationProperties> entry : profileProperties.entrySet()) {
-			String profile = entry.getKey();
-			ApplicationProperties props = entry.getValue();
-
-			// should always be true
-			if (props != null) {
-				Path profileYaml = resourcesDir.resolve("application-" + profile + ".yml");
-				try (PrintWriter writer = new PrintWriter(Files.newBufferedWriter(profileYaml))) {
-					props.writeYaml(writer);
-				}
-			}
-		}
-	}
 
 }

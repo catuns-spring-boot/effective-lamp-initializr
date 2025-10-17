@@ -15,14 +15,14 @@
 package xyz.catuns.initializr.generator.spring.properties;
 
 import io.spring.initializr.generator.spring.properties.ApplicationProperties;
-import io.spring.initializr.generator.spring.properties.ProfiledProperties;
+import io.spring.initializr.generator.spring.properties.ApplicationPropertiesContainer;
 
 import static xyz.catuns.initializr.generator.spring.properties.ProfileType.*;
 
 public interface ProfileAwareCustomizer extends ProfiledPropertiesCustomizer {
 
 	@Override
-	default void customize(ProfiledProperties properties) {
+	default void customize(ApplicationPropertiesContainer properties) {
 		customizeDefault(properties.forProfile(DEFAULT));
 		customizeLocal(properties.forProfile(LOCAL));
 		customizeProd(properties.forProfile(PROD));

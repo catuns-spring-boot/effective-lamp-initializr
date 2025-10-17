@@ -15,7 +15,7 @@
 package xyz.catuns.initializr.generator.spring.properties;
 
 import io.spring.initializr.generator.spring.properties.ApplicationProperties;
-import io.spring.initializr.generator.spring.properties.ProfiledProperties;
+import io.spring.initializr.generator.spring.properties.ApplicationPropertiesContainer;
 
 /**
  * Callback for customizing a project's {@link ApplicationProperties}.
@@ -26,9 +26,9 @@ import io.spring.initializr.generator.spring.properties.ProfiledProperties;
 public interface ProfiledPropertiesCustomizer {
 
 	/**
-	 * Customizes the project's {@link ProfiledProperties}.
+	 * Customizes the project's {@link ApplicationPropertiesContainer}.
 	 * @param properties the properties to customize
 	 */
-	void customize(ProfiledProperties properties);
+	void customize(ApplicationPropertiesContainer properties);
 
 }

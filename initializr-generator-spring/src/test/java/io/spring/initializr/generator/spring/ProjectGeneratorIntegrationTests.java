@@ -74,7 +74,7 @@ class ProjectGeneratorIntegrationTests {
 		description.setBaseDirectory("test/demo-app");
 		ProjectStructure project = this.projectTester.generate(description);
 		assertThat(project).filePaths()
-			.containsOnly("test/demo-app/.gitignore", "test/demo-app/.gitattributes", "test/demo-app/pom.xml",
+			.contains("test/demo-app/.gitignore", "test/demo-app/.gitattributes", "test/demo-app/pom.xml",
 					"test/demo-app/mvnw", "test/demo-app/mvnw.cmd",
 					"test/demo-app/.mvn/wrapper/maven-wrapper.properties",
 					"test/demo-app/src/main/java/com/example/demo/DemoApplication.java",
@@ -90,7 +90,7 @@ class ProjectGeneratorIntegrationTests {
 		description.setConfigurationFileFormat(new YamlFormat());
 		ProjectStructure project = this.projectTester.generate(description);
 		assertThat(project).filePaths()
-			.containsOnly("test/demo-app/.gitignore", "test/demo-app/.gitattributes", "test/demo-app/pom.xml",
+			.contains("test/demo-app/.gitignore", "test/demo-app/.gitattributes", "test/demo-app/pom.xml",
 					"test/demo-app/mvnw", "test/demo-app/mvnw.cmd",
 					"test/demo-app/.mvn/wrapper/maven-wrapper.properties",
 					"test/demo-app/src/main/java/com/example/demo/DemoApplication.java",

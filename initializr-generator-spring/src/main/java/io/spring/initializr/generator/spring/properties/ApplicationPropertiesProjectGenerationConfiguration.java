@@ -22,7 +22,6 @@ import io.spring.initializr.generator.configuration.format.yaml.YamlFormat;
 import io.spring.initializr.generator.project.ProjectGenerationConfiguration;
 
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 
 /**
@@ -34,20 +33,19 @@ import org.springframework.context.annotation.Bean;
 class ApplicationPropertiesProjectGenerationConfiguration {
 
 	@Bean
-	@ConditionalOnMissingBean(ProfiledProperties.class)
 	ApplicationProperties applicationProperties(ObjectProvider<ApplicationPropertiesCustomizer> customizers) {
-		ApplicationProperties properties = new ProfiledProperties();
+		ApplicationProperties properties = new ApplicationProperties();
 		customizers.orderedStream().forEach((customizer) -> customizer.customize(properties));
 		return properties;
 	}
 
-	 @Bean
+	@Bean
 	@ConditionalOnConfigurationFileFormat(PropertiesFormat.ID)
 	ApplicationPropertiesContributor applicationPropertiesContributor(ApplicationProperties applicationProperties) {
 		return new ApplicationPropertiesContributor(applicationProperties);
 	}
 
-	 @Bean
+	@Bean
 	@ConditionalOnConfigurationFileFormat(YamlFormat.ID)
 	ApplicationYamlPropertiesContributor applicationYamlPropertiesContributor(
 			ApplicationProperties applicationProperties) {
