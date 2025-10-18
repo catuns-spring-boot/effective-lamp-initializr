@@ -23,12 +23,12 @@ import io.spring.initializr.generator.spring.properties.ApplicationPropertiesCon
  * @author Devin Catuns
  */
 @FunctionalInterface
-public interface ProfiledPropertiesCustomizer {
+public interface ApplicationPropertiesContainerCustomizer {
 
 	/**
 	 * Customizes the project's {@link ApplicationPropertiesContainer}.
-	 * @param properties the properties to customize
+	 * @param container the container with properties to customize
 	 */
-	void customize(ApplicationPropertiesContainer properties);
+	void customize(ApplicationPropertiesContainer container);
 
 }

@@ -31,7 +31,7 @@ public class ProfiledPropertiesProjectGenerationConfig {
 
 	@Bean
 	ApplicationPropertiesContainer profiledApplicationProperties(ApplicationProperties defaultProperties,
-			ObjectProvider<ProfiledPropertiesCustomizer> customizers) {
+			ObjectProvider<ApplicationPropertiesContainerCustomizer> customizers) {
 		log.info("Creating profiled application properties");
 		ApplicationPropertiesContainer profiles = new ApplicationPropertiesContainer(defaultProperties);
 		customizers.orderedStream().forEach((customizer) -> customizer.customize(profiles));
