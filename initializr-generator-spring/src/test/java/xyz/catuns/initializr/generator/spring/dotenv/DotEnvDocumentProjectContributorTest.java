@@ -14,48 +14,46 @@
 
 package xyz.catuns.initializr.generator.spring.dotenv;
 
+import io.spring.initializr.generator.spring.properties.ApplicationProperties;
 import io.spring.initializr.generator.test.project.ProjectStructure;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DotEnvDocumentProjectContributorTest {
 
+	@TempDir
+	Path directory;
 
-    @TempDir
-    Path directory;
+	@Test
+	@DisplayName("create default .env")
+	void createDefaultEnv() throws IOException {
+		new DotEnvDocumentProjectContributor(new DotEnvDocumentContainer()).contribute(directory);
+		assertThat(new ProjectStructure(this.directory)).textFile(".env").isEmpty();
+	}
 
+	@Test
+	@DisplayName("add property")
+	void addProperty() throws IOException {
+		DotEnvDocumentContainer container = new DotEnvDocumentContainer();
+		container.setVariable("foo", "bar");
+		new DotEnvDocumentProjectContributor(container).contribute(directory);
 
-    @Test
-    @DisplayName("create default .env")
-    void createDefaultEnv() throws IOException {
-        new DotEnvDocumentProjectContributor(new DotEnvDocumentContainer())
-                .contribute(directory);
-        assertThat(new ProjectStructure(this.directory)).textFile(".env")
-                .isEmpty();
-    }
+		assertThat(new ProjectStructure(this.directory)).textFile(".env").containsExactly("FOO=\"bar\"");
+	}
 
-    @Test
-    @DisplayName("add property")
-    void addProperty() throws IOException {
-        DotEnvDocumentContainer container = new DotEnvDocumentContainer();
-        container.setVariable("foo", "bar");
-        new DotEnvDocumentProjectContributor(container)
-                .contribute(directory);
+	@Test
+	@DisplayName("should create profile")
+	void shouldCreateProfile() {
 
-        assertThat(new ProjectStructure(this.directory)).textFile(".env")
-                .containsExactly("FOO=\"bar\"");
-    }
+	}
 
-    @Test
-    @DisplayName("should create profile")
-    void shouldCreateProfile() {
-
-    }
 
 }

@@ -1,6 +1,6 @@
 package xyz.catuns.initializr.generator.spring.dotenv;
 
-
+import com.github.slugify.Slugify;
 import xyz.catuns.initializr.generator.spring.document.Document;
 
 import java.io.IOException;
@@ -8,62 +8,72 @@ import java.io.PrintWriter;
 import java.util.HashMap;
 import java.util.Map;
 
-
 public class DotEnvDocument implements Document {
 
 	private static final String BASE_NAME = ".env";
 
+    private static final Slugify SLUG = new Slugify().withUnderscoreSeparator(true);
+
 	private final String name;
 
-    private final boolean gitIgnore;
+	private final boolean gitIgnore;
 
 	private final HashMap<String, String> variables = new HashMap<>();
 
-    public DotEnvDocument() {
-        this("");
-    }
-
-    public DotEnvDocument(String name) {
-        this(name, true);
-    }
-
-    public DotEnvDocument(String documentName, boolean gitIgnore) {
-        this.name = documentName;
-        this.gitIgnore = gitIgnore;
-    }
-
-    public DotEnvDocument setVariable(String key) {
-		return setVariable(key, "");
+	public DotEnvDocument() {
+		this("");
 	}
 
-	public DotEnvDocument setVariable(String key, String value) {
-		this.variables.put(key, value);
+	public DotEnvDocument(String name) {
+		this(name, true);
+	}
+
+	public DotEnvDocument(String documentName, boolean gitIgnore) {
+		this.name = documentName;
+		this.gitIgnore = gitIgnore;
+	}
+
+	public DotEnvDocument add(String key, String value) {
+		this.variables.put(SLUG.slugify(key).toUpperCase(), value);
 		return this;
 	}
 
+    public DotEnvDocument add(String key) {
+        return this.add(key, "");
+    }
 
-	public void write(PrintWriter writer) throws IOException {
-		variables.entrySet().stream()
-				.map(EnvVariable::new)
-				.forEach(v -> {
-                    try {
-                        v.write(writer);
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
-                });
+	public DotEnvDocument add(String key, long value) {
+		return this.add(key, Long.toString(value));
+	}
+
+	public DotEnvDocument add(String key, int value) {
+		return this.add(key, Integer.toString(value));
+	}
+
+	public DotEnvDocument add(String key, double value) {
+		return this.add(key, Double.toString(value));
+	}
+
+	public DotEnvDocument add(String key, boolean value) {
+		return this.add(key, Boolean.toString(value));
+	}
+
+	void write(PrintWriter writer) {
+        for (Map.Entry<String, String> entry : this.variables.entrySet()) {
+            writer.printf("%s=%s%n", entry.getKey(), entry.getValue());
+        }
 	}
 
 	public boolean isEmpty() {
 		return this.variables.isEmpty();
 	}
 
-    public boolean isGitIgnore() {
-        return gitIgnore;
-    }
+	public boolean isGitIgnore() {
+		return gitIgnore;
+	}
 
-    @Override
-	public String getDocumentName() {
+	@Override
+	public String getName() {
 		return name;
 	}
 
@@ -71,7 +81,4 @@ public class DotEnvDocument implements Document {
 		return BASE_NAME + (!name.isEmpty() ? "." : "") + name;
 	}
 
-	public void addAll(Map<String, String> envVariables) {
-		this.variables.putAll(envVariables);
-	}
 }

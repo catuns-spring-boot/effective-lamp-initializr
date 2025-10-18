@@ -20,49 +20,51 @@ import org.springframework.boot.context.properties.NestedConfigurationProperty;
 import java.util.LinkedList;
 import java.util.List;
 
-
 @ConfigurationProperties(prefix = "initializr.dotenv")
 public class DotEnvDocumentProperties {
 
-    /**
-     * Determines which profiles to use
-     */
-    @NestedConfigurationProperty
-    private List<DotEnvConfig> profiles = new LinkedList<>();
+	/**
+	 * Determines which profiles to use
+	 */
+	@NestedConfigurationProperty
+	private List<DotEnvConfig> profiles = new LinkedList<>();
 
-    public List<DotEnvConfig> getProfiles() {
-        return profiles;
-    }
+	public List<DotEnvConfig> getProfiles() {
+		return profiles;
+	}
 
-    public void setProfiles(List<DotEnvConfig> profiles) {
-        this.profiles = profiles;
-    }
+	public void setProfiles(List<DotEnvConfig> profiles) {
+		this.profiles = profiles;
+	}
 
-    public static class DotEnvConfig {
-        /**
-         * name for the env file
-         * ex: example -> .env.example
-         */
-        private String name;
-        /**
-         * Should add to .gitignore
-         */
-        private boolean gitignore = true;
+	public static class DotEnvConfig {
 
-        public boolean isGitignore() {
-            return gitignore;
-        }
+		/**
+		 * name for the env file ex: example -> .env.example
+		 */
+		private String name;
 
-        public void setGitignore(boolean gitignore) {
-            this.gitignore = gitignore;
-        }
+		/**
+		 * Should add to .gitignore
+		 */
+		private boolean gitignore = true;
 
-        public String getName() {
-            return name;
-        }
+		public boolean isGitignore() {
+			return gitignore;
+		}
 
-        public void setName(String name) {
-            this.name = name;
-        }
-    }
+		public void setGitignore(boolean gitignore) {
+			this.gitignore = gitignore;
+		}
+
+		public String getName() {
+			return name;
+		}
+
+		public void setName(String name) {
+			this.name = name;
+		}
+
+	}
+
 }

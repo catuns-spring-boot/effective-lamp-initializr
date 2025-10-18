@@ -9,8 +9,6 @@ import java.nio.file.Path;
 
 public class DotEnvDocumentProjectContributor implements ProjectContributor {
 
-
-
 	private final DotEnvDocumentContainer container;
 
 	public DotEnvDocumentProjectContributor(DotEnvDocumentContainer container) {
@@ -28,7 +26,7 @@ public class DotEnvDocumentProjectContributor implements ProjectContributor {
 			return;
 		}
 
-		for (DotEnvDocument document: container.getDocuments()) {
+		for (DotEnvDocument document : container.getDocuments()) {
 			final String fileName = document.getFileName();
 			Path file = Files.createFile(projectRoot.resolve(fileName));
 			try (PrintWriter writer = new PrintWriter(Files.newBufferedWriter(file))) {

@@ -50,8 +50,10 @@ public class EnvVariable implements Section {
 
 	@Override
 	public boolean equals(Object o) {
-		if (this == o) return true;
-		if (o == null || getClass() != o.getClass()) return false;
+		if (this == o)
+			return true;
+		if (o == null || getClass() != o.getClass())
+			return false;
 		EnvVariable that = (EnvVariable) o;
 		return Objects.equals(key, that.key) && Objects.equals(value, that.value);
 	}
@@ -60,4 +62,5 @@ public class EnvVariable implements Section {
 	public int hashCode() {
 		return Objects.hash(key, value);
 	}
+
 }

@@ -27,22 +27,21 @@ public class DotEnvDocumentCustomizersConfig {
 
 	private final ProjectDescription projectDescription;
 
-    public DotEnvDocumentCustomizersConfig(ProjectDescription projectDescription) {
-        this.projectDescription = projectDescription;
-    }
+	public DotEnvDocumentCustomizersConfig(ProjectDescription projectDescription) {
+		this.projectDescription = projectDescription;
+	}
 
-    @Bean
+	@Bean
 	public GitIgnoreCustomizer dotEnvDocumentGitignoreCustomizer(DotEnvDocumentContainer container) {
 		return new DotEnvDocumentGitignoreCustomizer(container);
 	}
-
 
 	@Bean
 	@ConditionalOnRequestedDependency("mysql")
 	public DotEnvDocumentCustomizer mysqlDotEnvCustomizer() {
 		return (document) -> {
 			document.getDocuments().forEach(d -> {
-				d.setVariable("DATABASE_PORT", "3306");
+				d.add("DATABASE_PORT", "3306");
 			});
 		};
 	}
@@ -52,7 +51,7 @@ public class DotEnvDocumentCustomizersConfig {
 	public DotEnvDocumentCustomizer postgresDotEnvCustomizer() {
 		return (document) -> {
 			document.getDocuments().forEach(d -> {
-				d.setVariable("DATABASE_PORT", "5432");
+				d.add("DATABASE_PORT", "5432");
 			});
 		};
 	}

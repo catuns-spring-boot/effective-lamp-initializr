@@ -10,4 +10,5 @@ io.spring.initializr.generator.spring.configuration.ApplicationConfigurationProj
 io.spring.initializr.generator.spring.documentation.HelpDocumentProjectGenerationConfiguration,\
 io.spring.initializr.generator.spring.properties.ApplicationPropertiesProjectGenerationConfiguration,\
 xyz.catuns.initializr.generator.spring.properties.ProfiledPropertiesProjectGenerationConfig,\
+xyz.catuns.initializr.generator.spring.dotenv.DotEnvDocumentProjectGenerationConfig,\
 io.spring.initializr.generator.spring.scm.git.GitProjectGenerationConfiguration

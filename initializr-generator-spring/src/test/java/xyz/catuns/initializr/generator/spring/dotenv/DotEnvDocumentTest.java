@@ -17,22 +17,78 @@ package xyz.catuns.initializr.generator.spring.dotenv;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
+
+import static org.assertj.core.api.Assertions.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class DotEnvDocumentTest {
 
+	@Test
+	@DisplayName("should create default")
+	void shouldCreateDefault() {
+		assertThat(new DotEnvDocument().getFileName()).isEqualTo(".env");
+	}
+
+	@Test
+	@DisplayName("should set file name")
+	void shouldSetFileName() {
+		DotEnvDocument document = new DotEnvDocument("example");
+		assertThat(document.getFileName()).isEqualTo(".env.example");
+	}
+
     @Test
-    @DisplayName("should create default")
-    void shouldCreateDefault() {
-        assertThat(new DotEnvDocument().getDocumentName()).isEqualTo(".env");
+    @DisplayName("string property")
+    void stringProperty() {
+        var document = new DotEnvDocument();
+        document.add("test", "hello");
+        String written = writeProperties(document);
+        assertThat(written).isEqualToIgnoringNewLines("TEST=hello");
     }
 
     @Test
-    @DisplayName("should set file name")
-    void shouldSetFileName() {
-        DotEnvDocument document = new DotEnvDocument("example");
-        assertThat(document.getDocumentName()).isEqualTo(".env.example");
+    @DisplayName("long property")
+    void longProperty() {
+        var doc = new DotEnvDocument();
+        doc.add("along", 1L);
+        String written = writeProperties(doc);
+        assertThat(written).isEqualToIgnoringNewLines("ALONG=1");
     }
 
 
+    @Test
+    @DisplayName("boolean property")
+    void booleanProperty() {
+        var doc = new DotEnvDocument();
+        doc.add("boolean", true);
+        String written = writeProperties(doc);
+        assertThat(written).isEqualToIgnoringNewLines("BOOLEAN=true");
+    }
+
+    private String writeProperties(DotEnvDocument document) {
+        StringWriter stringWriter = new StringWriter();
+        try (PrintWriter writer = new PrintWriter(stringWriter)) {
+            document.write(writer);
+        }
+        return stringWriter.toString();
+    }
+
+    @Test
+    @DisplayName("separate key with underscores")
+    void separateKeyWithUnderscores() {
+        var doc = new DotEnvDocument();
+        doc.add("database port", 5432);
+        String written = writeProperties(doc);
+        assertThat(written).isEqualToIgnoringNewLines("DATABASE_PORT=5432");
+    }
+
+    @Test
+    @DisplayName("ignore special characters")
+    void ignoreSpecialCharacters() {
+        var doc = new DotEnvDocument();
+        doc.add("spring.kafka,bootstrap*servers", "localhost:9092");
+        String written = writeProperties(doc);
+        assertThat(written).isEqualToIgnoringNewLines("SPRING_KAFKA_BOOTSTRAP_SERVERS=localhost:9092");
+    }
 }
