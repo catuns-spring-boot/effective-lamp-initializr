@@ -56,9 +56,8 @@ class ApplicationPropertiesContainerContributorTest {
 	@DisplayName("should add profile")
 	void shouldAddProfile() throws IOException {
 		var container = new ApplicationPropertiesContainer();
-        container.resolve(DEV);
-		new ProfiledPropertiesContributor(container)
-			.contribute(directory);
+		container.resolve(DEV);
+		new ProfiledPropertiesContributor(container).contribute(directory);
 		Assertions.assertThat(new ProjectStructure(this.directory))
 			.textFile("src/main/resources/application-dev.yml")
 			.isEmpty();
@@ -77,15 +76,16 @@ class ApplicationPropertiesContainerContributorTest {
 
 	}
 
-    @Test
-    @DisplayName("should create test profile")
-    void shouldCreateTestProfile() throws IOException {
-        ApplicationPropertiesContainer properties = new ApplicationPropertiesContainer();
-        properties.doWith(TEST, p -> p.add("spring.application.name", "test"));
-        ProfiledPropertiesContributor contributor = new ProfiledPropertiesContributor(properties);
-        contributor.contribute(this.directory);
-        assertThat(new ProjectStructure(this.directory)).textFile("src/test/resources/application-test.yml")
-                .lines()
-                .contains("spring:", "  application:", "    name: test");
-    }
+	@Test
+	@DisplayName("should create test profile")
+	void shouldCreateTestProfile() throws IOException {
+		ApplicationPropertiesContainer properties = new ApplicationPropertiesContainer();
+		properties.doWith(TEST, p -> p.add("spring.application.name", "test"));
+		ProfiledPropertiesContributor contributor = new ProfiledPropertiesContributor(properties);
+		contributor.contribute(this.directory);
+		assertThat(new ProjectStructure(this.directory)).textFile("src/test/resources/application-test.yml")
+			.lines()
+			.contains("spring:", "  application:", "    name: test");
+	}
+
 }

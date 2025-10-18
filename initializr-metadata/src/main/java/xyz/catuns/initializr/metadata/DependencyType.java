@@ -19,52 +19,53 @@ package xyz.catuns.initializr.metadata;
  */
 public enum DependencyType {
 
-    /**
-     * Regular dependency added to dependencies section.
-     */
-    DEPENDENCY("dependency"),
+	/**
+	 * Regular dependency added to dependencies section.
+	 */
+	DEPENDENCY("dependency"),
 
-    /**
-     * Parent POM - sets the project parent.
-     */
-    PARENT_POM("parent-pom"),
+	/**
+	 * Parent POM - sets the project parent.
+	 */
+	PARENT_POM("parent-pom"),
 
-    /**
-     * Bill of Materials - added to dependencyManagement section.
-     */
-    BOM("bom"),
+	/**
+	 * Bill of Materials - added to dependencyManagement section.
+	 */
+	BOM("bom"),
 
-    /**
-     * Plugin dependency.
-     */
-    PLUGIN("plugin");
+	/**
+	 * Plugin dependency.
+	 */
+	PLUGIN("plugin");
 
-    private final String id;
+	private final String id;
 
-    DependencyType(String id) {
-        this.id = id;
-    }
+	DependencyType(String id) {
+		this.id = id;
+	}
 
-    public String getId() {
-        return id;
-    }
+	public String getId() {
+		return id;
+	}
 
-    public static DependencyType fromId(String id) {
-        if (id == null) {
-            return DEPENDENCY;
-        }
+	public static DependencyType fromId(String id) {
+		if (id == null) {
+			return DEPENDENCY;
+		}
 
-        for (DependencyType type : values()) {
-            if (type.id.equalsIgnoreCase(id)) {
-                return type;
-            }
-        }
+		for (DependencyType type : values()) {
+			if (type.id.equalsIgnoreCase(id)) {
+				return type;
+			}
+		}
 
-        return DEPENDENCY;
-    }
+		return DEPENDENCY;
+	}
 
-    @Override
-    public String toString() {
-        return id;
-    }
+	@Override
+	public String toString() {
+		return id;
+	}
+
 }

@@ -62,30 +62,30 @@ public class Dependency extends MetadataElement implements Describable {
 		return this.customMetadata != null;
 	}
 
-    /**
-     * Dependency type - can be "dependency", "parent-pom", "bom", etc.
-     */
-    private DependencyType dependencyType = DependencyType.DEPENDENCY;
+	/**
+	 * Dependency type - can be "dependency", "parent-pom", "bom", etc.
+	 */
+	private DependencyType dependencyType = DependencyType.DEPENDENCY;
 
-    public DependencyType getDependencyType() {
-        return dependencyType;
-    }
+	public DependencyType getDependencyType() {
+		return dependencyType;
+	}
 
-    public void setDependencyType(DependencyType dependencyType) {
-        this.dependencyType = dependencyType;
-    }
+	public void setDependencyType(DependencyType dependencyType) {
+		this.dependencyType = dependencyType;
+	}
 
-    public boolean isParentPom() {
-        return dependencyType == DependencyType.PARENT_POM;
-    }
+	public boolean isParentPom() {
+		return dependencyType == DependencyType.PARENT_POM;
+	}
 
-    public boolean isBom() {
-        return dependencyType == DependencyType.BOM;
-    }
+	public boolean isBom() {
+		return dependencyType == DependencyType.BOM;
+	}
 
-    public boolean isRegularDependency() {
-        return dependencyType == DependencyType.DEPENDENCY;
-    }
+	public boolean isRegularDependency() {
+		return dependencyType == DependencyType.DEPENDENCY;
+	}
 
 	/**
 	 * Compile Scope.

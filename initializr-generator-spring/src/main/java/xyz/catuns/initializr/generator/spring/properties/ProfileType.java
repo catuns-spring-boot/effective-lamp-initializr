@@ -24,11 +24,8 @@ import java.nio.file.Path;
  */
 public enum ProfileType {
 
-	DEFAULT("application.yml", "main"),
-    DEV("application-dev.yml", "main"),
-	LOCAL("application-local.yml", "main"),
-	DOCKER("application-docker.yml", "main"),
-	PROD("application-prod.yml", "main"),
+	DEFAULT("application.yml", "main"), DEV("application-dev.yml", "main"), LOCAL("application-local.yml", "main"),
+	DOCKER("application-docker.yml", "main"), PROD("application-prod.yml", "main"),
 	TEST("application-test.yml", "test");
 
 	private static final String FILENAME_PATTERN = "application%S.yml";

@@ -21,6 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,34 +45,31 @@ class DotEnvDocumentProjectContributorTest {
 		container.setVariable("foo", "bar");
 		new DotEnvDocumentProjectContributor(container).contribute(directory);
 
-		assertThat(new ProjectStructure(this.directory)).textFile(".env")
-                .containsExactly("FOO=bar");
+		assertThat(new ProjectStructure(this.directory)).textFile(".env").containsExactly("FOO=bar");
 	}
 
 	@Test
 	@DisplayName("should create profile")
 	void shouldCreateProfile() throws IOException {
-        DotEnvDocumentProperties.DotEnvProperty exampleConfig = new DotEnvDocumentProperties.DotEnvProperty();
-        exampleConfig.setName("example");
-        DotEnvDocumentContainer container = new DotEnvDocumentContainer(List.of(exampleConfig));
-        new DotEnvDocumentProjectContributor(container).contribute(directory);
-        assertThat(new ProjectStructure(this.directory)).textFile(".env.example")
-                .isEmpty();
+		DotEnvDocumentProperties.DotEnvProperty exampleConfig = new DotEnvDocumentProperties.DotEnvProperty();
+		exampleConfig.setName("example");
+		DotEnvDocumentContainer container = new DotEnvDocumentContainer();
+		container.addAll(Collections.singletonList(exampleConfig));
+		new DotEnvDocumentProjectContributor(container).contribute(directory);
+		assertThat(new ProjectStructure(this.directory)).textFile(".env.example").isEmpty();
 
-    }
+	}
 
-    @Test
-    @DisplayName("should write to all")
-    void shouldWriteToAll() throws IOException {
-        DotEnvDocumentContainer container = new DotEnvDocumentContainer("example");
-        container.setVariable("foo", "bar");
-        new DotEnvDocumentProjectContributor(container).contribute(directory);
-        ProjectStructure projectStructure = new ProjectStructure(this.directory);
-        assertThat(projectStructure).textFile(".env")
-                .containsExactly("FOO=bar");
-        assertThat(projectStructure).textFile(".env.example")
-                .containsExactly("FOO=bar");
-    }
+	@Test
+	@DisplayName("should write to all")
+	void shouldWriteToAll() throws IOException {
+		DotEnvDocumentContainer container = new DotEnvDocumentContainer().addAll("example");
 
+		container.setVariable("foo", "bar");
+		new DotEnvDocumentProjectContributor(container).contribute(directory);
+		ProjectStructure projectStructure = new ProjectStructure(this.directory);
+		assertThat(projectStructure).textFile(".env").containsExactly("FOO=bar");
+		assertThat(projectStructure).textFile(".env.example").containsExactly("FOO=bar");
+	}
 
 }

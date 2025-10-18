@@ -22,17 +22,16 @@ import org.springframework.context.annotation.Bean;
 @ProjectGenerationConfiguration
 public class ParentPomProjectGenerationConfiguration {
 
+	/**
+	 * Register custom parent POM contributor. This contributor checks for parent-pom type
+	 * dependencies and uses them as the Maven parent instead of adding them as regular
+	 * dependencies.
+	 */
+	@Bean
+	public ParentPomContributor customParentPomContributor(InitializrMetadata metadata,
+			ProjectDescription projectDescription) {
 
-    /**
-     * Register custom parent POM contributor.
-     * This contributor checks for parent-pom type dependencies and uses them
-     * as the Maven parent instead of adding them as regular dependencies.
-     */
-    @Bean
-    public ParentPomContributor customParentPomContributor(
-            InitializrMetadata metadata,
-            ProjectDescription projectDescription) {
+		return new ParentPomContributor(metadata, projectDescription);
+	}
 
-        return new ParentPomContributor(metadata, projectDescription);
-    }
 }

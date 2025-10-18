@@ -28,7 +28,7 @@ public class ApplicationPropertiesContainer extends Container<ProfileType, Appli
 	 * @param fileFormat {@link ConfigurationFileFormat#id()}
 	 */
 	public ApplicationPropertiesContainer(ApplicationProperties defaultProperties, String fileFormat) {
-		this.put(DEFAULT, defaultProperties);
+		this.items.put(DEFAULT, defaultProperties);
 		this.fileFormat = fileFormat;
 	}
 
@@ -42,7 +42,7 @@ public class ApplicationPropertiesContainer extends Container<ProfileType, Appli
 
 	@Override
 	public ApplicationProperties resolve(ProfileType item) {
-		return this.computeIfAbsent(item, k -> new ApplicationProperties());
+		return this.items.computeIfAbsent(item, k -> new ApplicationProperties());
 	}
 
 	/**
@@ -53,7 +53,7 @@ public class ApplicationPropertiesContainer extends Container<ProfileType, Appli
 		Files.createDirectories(projectRoot.resolve("src/test/resources"));
 
 		// Write profile-specific YAMLs
-		for (Map.Entry<ProfileType, ApplicationProperties> entry : this.entrySet()) {
+		for (Map.Entry<ProfileType, ApplicationProperties> entry : this.items.entrySet()) {
 			ProfileType profile = entry.getKey();
 			ApplicationProperties props = entry.getValue();
 
@@ -70,14 +70,9 @@ public class ApplicationPropertiesContainer extends Container<ProfileType, Appli
 		}
 	}
 
-    private Path resolveProfilePath(Path projectRoot, ProfileType profile) {
-        return projectRoot.resolve(String.join(
-                "/",
-                "src",
-                profile.getRootPackage(),
-                "resources",
-                profile.getFilename()
-        ));
-    }
+	private Path resolveProfilePath(Path projectRoot, ProfileType profile) {
+		return projectRoot
+			.resolve(String.join("/", "src", profile.getRootPackage(), "resources", profile.getFilename()));
+	}
 
 }

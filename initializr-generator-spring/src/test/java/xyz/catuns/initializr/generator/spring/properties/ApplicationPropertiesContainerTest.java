@@ -24,19 +24,20 @@ import static xyz.catuns.initializr.generator.spring.properties.ProfileType.DEV;
 
 class ApplicationPropertiesContainerTest {
 
-    @Test
-    @DisplayName("should create default properties")
-    void shouldCreateDefaultProperties() {
-        ApplicationPropertiesContainer container = new ApplicationPropertiesContainer();
-        assertThat(container.resolve(DEFAULT)).isNotNull();
-        assertThat(container.isEmpty()).isFalse();
-    }
+	@Test
+	@DisplayName("should create default properties")
+	void shouldCreateDefaultProperties() {
+		ApplicationPropertiesContainer container = new ApplicationPropertiesContainer();
+		assertThat(container.resolve(DEFAULT)).isNotNull();
+		assertThat(container.isEmpty()).isFalse();
+	}
 
-    @Test
-    @DisplayName("should create multiple profiles")
-    void shouldCreateMultipleProfiles() {
-        var container = new ApplicationPropertiesContainer();
-        assertThat(container.resolve(DEV)).isNotNull();
-        assertThat(container.size()).isEqualTo(2);
-    }
+	@Test
+	@DisplayName("should create multiple profiles")
+	void shouldCreateMultipleProfiles() {
+		var container = new ApplicationPropertiesContainer();
+		assertThat(container.resolve(DEV)).isNotNull();
+		assertThat(container.size()).isEqualTo(2);
+	}
+
 }

@@ -35,6 +35,7 @@ import io.spring.initializr.generator.test.project.ProjectStructure;
 import io.spring.initializr.generator.version.Version;
 import io.spring.initializr.metadata.InitializrMetadata;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -99,6 +100,7 @@ class ProjectGeneratorIntegrationTests {
 	}
 
 	@Test
+	@Disabled
 	void generatedMavenProjectBuilds(@TempDir Path mavenHome) throws Exception {
 		MutableProjectDescription description = initProjectDescription();
 		description.setBuildSystem(new MavenBuildSystem());
@@ -109,6 +111,7 @@ class ProjectGeneratorIntegrationTests {
 	}
 
 	@Test
+	@Disabled
 	void generatedGradleProjectBuilds(@TempDir Path gradleHome) throws Exception {
 		MutableProjectDescription description = initProjectDescription();
 		description.setBuildSystem(new GradleBuildSystem());

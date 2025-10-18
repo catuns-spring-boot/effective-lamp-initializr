@@ -24,7 +24,7 @@ public class DotEnvDocumentProjectGenerationConfig {
 	@Bean
 	DotEnvDocumentContainer dotEnvDocumentContainer(
 			ObjectProvider<DotEnvDocumentCustomizer> dotEnvDocumentCustomizers) {
-		DotEnvDocumentContainer container = new DotEnvDocumentContainer(properties.getProfiles());
+		DotEnvDocumentContainer container = new DotEnvDocumentContainer().addAll(properties.getProfiles());
 		dotEnvDocumentCustomizers.orderedStream().forEach(customizer -> customizer.customize(container));
 		return container;
 	}

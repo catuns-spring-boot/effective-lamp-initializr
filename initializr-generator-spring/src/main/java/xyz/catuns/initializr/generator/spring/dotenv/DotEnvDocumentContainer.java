@@ -19,22 +19,22 @@ import xyz.catuns.initializr.generator.spring.document.DocumentContainer;
 import java.util.Arrays;
 import java.util.List;
 
+import static xyz.catuns.initializr.generator.spring.dotenv.DotEnvDocument.DEFAULT_ENV_NAME;
+
 public class DotEnvDocumentContainer extends DocumentContainer<DotEnvDocument> {
 
 	public DotEnvDocumentContainer() {
-		this.add(new DotEnvDocument());
+		this.items.put(DEFAULT_ENV_NAME, new DotEnvDocument());
 	}
 
-    public DotEnvDocumentContainer(String... names) {
-        this();
-        Arrays.stream(names).forEach(name -> this.add(new DotEnvDocument(name)));
-    }
+	public DotEnvDocumentContainer addAll(String... names) {
+		Arrays.stream(names).map(DotEnvDocument::new).forEach(this::add);
+		return this;
+	}
 
-	public DotEnvDocumentContainer(List<DotEnvDocumentProperties.DotEnvProperty> profiles) {
-		this();
-		profiles.forEach(profile -> {
-			this.add(new DotEnvDocument(profile.getName(), profile.isGitignore()));
-		});
+	public DotEnvDocumentContainer addAll(List<DotEnvDocumentProperties.DotEnvProperty> profiles) {
+		profiles.stream().map(DotEnvDocument::new).forEach(this::add);
+		return this;
 	}
 
 	public void setVariable(String key, String value) {
