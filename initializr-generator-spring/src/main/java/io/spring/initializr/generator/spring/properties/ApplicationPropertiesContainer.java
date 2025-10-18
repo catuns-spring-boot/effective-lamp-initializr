@@ -19,15 +19,15 @@ import static xyz.catuns.initializr.generator.spring.properties.ProfileType.DEFA
  */
 public class ApplicationPropertiesContainer extends Container<ProfileType, ApplicationProperties> {
 
-	public static String DEFAULT_FILE_FORMAT = YamlFormat.ID;
+	public static ConfigurationFileFormat DEFAULT_FILE_FORMAT = new YamlFormat();
 
-	private final String fileFormat;
+	private final ConfigurationFileFormat fileFormat;
 
 	/**
 	 * @param defaultProperties {@link ProfileType#DEFAULT} application properties
 	 * @param fileFormat {@link ConfigurationFileFormat#id()}
 	 */
-	public ApplicationPropertiesContainer(ApplicationProperties defaultProperties, String fileFormat) {
+	public ApplicationPropertiesContainer(ApplicationProperties defaultProperties, ConfigurationFileFormat fileFormat) {
 		this.items.put(DEFAULT, defaultProperties);
 		this.fileFormat = fileFormat;
 	}
@@ -60,7 +60,7 @@ public class ApplicationPropertiesContainer extends Container<ProfileType, Appli
 			if (props != null) {
 				Path profilePath = resolveProfilePath(projectRoot, profile);
 				try (PrintWriter writer = new PrintWriter(Files.newBufferedWriter(profilePath))) {
-					switch (this.fileFormat) {
+					switch (this.fileFormat.id()) {
 						case PropertiesFormat.ID -> props.writeProperties(writer);
 						case YamlFormat.ID -> props.writeYaml(writer);
 						default -> throw new IllegalStateException("No file format provided");
