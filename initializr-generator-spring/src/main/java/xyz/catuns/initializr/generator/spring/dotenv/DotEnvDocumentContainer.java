@@ -16,6 +16,7 @@ package xyz.catuns.initializr.generator.spring.dotenv;
 
 import xyz.catuns.initializr.generator.spring.document.DocumentContainer;
 
+import java.util.Arrays;
 import java.util.List;
 
 public class DotEnvDocumentContainer extends DocumentContainer<DotEnvDocument> {
@@ -24,7 +25,12 @@ public class DotEnvDocumentContainer extends DocumentContainer<DotEnvDocument> {
 		this.add(new DotEnvDocument());
 	}
 
-	public DotEnvDocumentContainer(List<DotEnvDocumentProperties.DotEnvConfig> profiles) {
+    public DotEnvDocumentContainer(String... names) {
+        this();
+        Arrays.stream(names).forEach(name -> this.add(new DotEnvDocument(name)));
+    }
+
+	public DotEnvDocumentContainer(List<DotEnvDocumentProperties.DotEnvProperty> profiles) {
 		this();
 		profiles.forEach(profile -> {
 			this.add(new DotEnvDocument(profile.getName(), profile.isGitignore()));

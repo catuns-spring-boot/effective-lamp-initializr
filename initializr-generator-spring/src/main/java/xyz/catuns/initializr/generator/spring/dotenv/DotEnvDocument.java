@@ -3,7 +3,6 @@ package xyz.catuns.initializr.generator.spring.dotenv;
 import com.github.slugify.Slugify;
 import xyz.catuns.initializr.generator.spring.document.Document;
 
-import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.HashMap;
 import java.util.Map;
@@ -16,7 +15,7 @@ public class DotEnvDocument implements Document {
 
 	private final String name;
 
-	private final boolean gitIgnore;
+	private boolean gitIgnore;
 
 	private final HashMap<String, String> variables = new HashMap<>();
 
@@ -28,8 +27,8 @@ public class DotEnvDocument implements Document {
 		this(name, true);
 	}
 
-	public DotEnvDocument(String documentName, boolean gitIgnore) {
-		this.name = documentName;
+	public DotEnvDocument(String name, boolean gitIgnore) {
+		this.name = name;
 		this.gitIgnore = gitIgnore;
 	}
 
@@ -72,7 +71,11 @@ public class DotEnvDocument implements Document {
 		return gitIgnore;
 	}
 
-	@Override
+    public void setGitIgnore(boolean gitIgnore) {
+        this.gitIgnore = gitIgnore;
+    }
+
+    @Override
 	public String getName() {
 		return name;
 	}

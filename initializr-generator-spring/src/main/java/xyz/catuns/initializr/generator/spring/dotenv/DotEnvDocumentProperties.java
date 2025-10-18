@@ -27,17 +27,17 @@ public class DotEnvDocumentProperties {
 	 * Determines which profiles to use
 	 */
 	@NestedConfigurationProperty
-	private List<DotEnvConfig> profiles = new LinkedList<>();
+	private List<DotEnvProperty> profiles = new LinkedList<>();
 
-	public List<DotEnvConfig> getProfiles() {
+	public List<DotEnvProperty> getProfiles() {
 		return profiles;
 	}
 
-	public void setProfiles(List<DotEnvConfig> profiles) {
+	public void setProfiles(List<DotEnvProperty> profiles) {
 		this.profiles = profiles;
 	}
 
-	public static class DotEnvConfig {
+	public static class DotEnvProperty {
 
 		/**
 		 * name for the env file ex: example -> .env.example
