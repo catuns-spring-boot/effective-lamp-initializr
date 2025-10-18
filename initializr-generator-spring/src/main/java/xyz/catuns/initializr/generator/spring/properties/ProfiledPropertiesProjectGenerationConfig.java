@@ -17,11 +17,16 @@ package xyz.catuns.initializr.generator.spring.properties;
 import io.spring.initializr.generator.project.ProjectGenerationConfiguration;
 import io.spring.initializr.generator.spring.properties.ApplicationProperties;
 import io.spring.initializr.generator.spring.properties.ApplicationPropertiesContainer;
+import io.spring.initializr.generator.spring.scm.git.GitIgnoreCustomizer;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
+import xyz.catuns.initializr.generator.spring.dotenv.DotEnvDocument;
+import xyz.catuns.initializr.generator.spring.dotenv.DotEnvDocumentContainer;
+
+import java.util.List;
 
 @ProjectGenerationConfiguration
 @ComponentScan(basePackageClasses = ApplicationPropertiesContainer.class)
@@ -43,4 +48,15 @@ public class ProfiledPropertiesProjectGenerationConfig {
 		return new ProfiledPropertiesContributor(properties);
 	}
 
+    @Bean
+    GitIgnoreCustomizer propertiesGitIgnoreCustomizer(DotEnvDocumentContainer container) {
+        String[] ignoredArray = container.getDocuments().stream()
+                .filter(DotEnvDocument::isGitIgnore)
+                .map(DotEnvDocument::getFileName)
+                .toArray(String[]::new);
+        return d -> {
+            d.addSectionIfAbsent("Environment Variables")
+                    .add(ignoredArray);
+        };
+    }
 }
