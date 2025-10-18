@@ -35,8 +35,7 @@ public class ProfiledPropertiesContributor implements ProjectContributor, Ordere
 
 	@Override
 	public void contribute(Path projectRoot) throws IOException {
-		Path resourcesDir = projectRoot.resolve("src/main/resources");
-		properties.contributeAll(resourcesDir);
+		properties.contributeAll(projectRoot);
 	}
 
 	@Override

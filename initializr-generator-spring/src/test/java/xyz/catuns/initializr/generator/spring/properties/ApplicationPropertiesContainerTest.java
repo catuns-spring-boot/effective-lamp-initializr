@@ -12,8 +12,9 @@
  * limitations under the License.
  */
 
-package io.spring.initializr.generator.spring.properties;
+package xyz.catuns.initializr.generator.spring.properties;
 
+import io.spring.initializr.generator.spring.properties.ApplicationPropertiesContainer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

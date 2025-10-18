@@ -14,6 +14,8 @@
 
 package xyz.catuns.initializr.generator.spring.properties;
 
+import java.nio.file.Path;
+
 /**
  * Enumeration of supported Spring profile types.
  *
@@ -22,28 +24,30 @@ package xyz.catuns.initializr.generator.spring.properties;
  */
 public enum ProfileType {
 
-	DEFAULT("application.yml", "Default configuration"), DEV("application-dev.yml", "Development environment"),
-	LOCAL("application-local.yml", "Local development environment"),
-	DOCKER("application-docker.yml", "Docker container environment"),
-	PROD("application-prod.yml", "Production environment");
+	DEFAULT("application.yml", "main"),
+    DEV("application-dev.yml", "main"),
+	LOCAL("application-local.yml", "main"),
+	DOCKER("application-docker.yml", "main"),
+	PROD("application-prod.yml", "main"),
+	TEST("application-test.yml", "test");
 
 	private static final String FILENAME_PATTERN = "application%S.yml";
 
 	private final String filename;
 
-	private final String description;
+	private final String rootPackage;
 
-	ProfileType(String filename, String description) {
+	ProfileType(String filename, String rootPackage) {
 		this.filename = filename;
-		this.description = description;
+		this.rootPackage = rootPackage;
 	}
 
 	public String getFilename() {
 		return filename;
 	}
 
-	public String getDescription() {
-		return description;
+	public String getRootPackage() {
+		return rootPackage;
 	}
 
 	public String getProfileName() {

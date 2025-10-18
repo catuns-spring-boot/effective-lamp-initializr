@@ -48,8 +48,9 @@ public class ApplicationPropertiesContainer extends Container<ProfileType, Appli
 	/**
 	 * Contribute all files (main + profiles) to the project.
 	 */
-	public void contributeAll(Path resourcesDir) throws IOException {
-		Files.createDirectories(resourcesDir);
+	public void contributeAll(Path projectRoot) throws IOException {
+		Files.createDirectories(projectRoot.resolve("src/main/resources"));
+		Files.createDirectories(projectRoot.resolve("src/test/resources"));
 
 		// Write profile-specific YAMLs
 		for (Map.Entry<ProfileType, ApplicationProperties> entry : this.entrySet()) {
@@ -57,9 +58,8 @@ public class ApplicationPropertiesContainer extends Container<ProfileType, Appli
 			ApplicationProperties props = entry.getValue();
 
 			if (props != null) {
-				Path profileYaml = resourcesDir.resolve(profile.getFilename());
-				try (PrintWriter writer = new PrintWriter(Files.newBufferedWriter(profileYaml))) {
-
+				Path profilePath = resolveProfilePath(projectRoot, profile);
+				try (PrintWriter writer = new PrintWriter(Files.newBufferedWriter(profilePath))) {
 					switch (this.fileFormat) {
 						case PropertiesFormat.ID -> props.writeProperties(writer);
 						case YamlFormat.ID -> props.writeYaml(writer);
@@ -69,5 +69,15 @@ public class ApplicationPropertiesContainer extends Container<ProfileType, Appli
 			}
 		}
 	}
+
+    private Path resolveProfilePath(Path projectRoot, ProfileType profile) {
+        return projectRoot.resolve(String.join(
+                "/",
+                "src",
+                profile.getRootPackage(),
+                "resources",
+                profile.getFilename()
+        ));
+    }
 
 }
