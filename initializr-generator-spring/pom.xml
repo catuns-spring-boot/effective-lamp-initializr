@@ -3,7 +3,7 @@
 		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<parent>
-		<groupId>io.spring.initializr</groupId>
+		<groupId>xyz.catuns.initializr</groupId>
 		<artifactId>initializr-parent</artifactId>
 		<version>${revision}</version>
 		<relativePath>../initializr-parent/pom.xml</relativePath>
@@ -22,11 +22,11 @@
 
 	<dependencies>
 		<dependency>
-			<groupId>io.spring.initializr</groupId>
+			<groupId>xyz.catuns.initializr</groupId>
 			<artifactId>initializr-generator</artifactId>
 		</dependency>
 		<dependency>
-			<groupId>io.spring.initializr</groupId>
+			<groupId>xyz.catuns.initializr</groupId>
 			<artifactId>initializr-metadata</artifactId>
 		</dependency>
 
@@ -41,7 +41,7 @@
 			<scope>test</scope>
 		</dependency>
 		<dependency>
-			<groupId>io.spring.initializr</groupId>
+			<groupId>xyz.catuns.initializr</groupId>
 			<artifactId>initializr-generator-test</artifactId>
 			<scope>test</scope>
 		</dependency>
@@ -65,6 +65,19 @@
 			<artifactId>logback-classic</artifactId>
 			<scope>test</scope>
 		</dependency>
-	</dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-autoconfigure</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.github.slugify</groupId>
+            <artifactId>slugify</artifactId>
+            <version>2.4</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
+        </dependency>
+    </dependencies>
 
 </project>

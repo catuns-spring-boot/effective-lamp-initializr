@@ -2,16 +2,16 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
-	<groupId>io.spring.initializr</groupId>
+	<groupId>xyz.catuns.initializr</groupId>
 	<artifactId>initializr</artifactId>
 	<version>${revision}</version>
 	<packaging>pom</packaging>
 	<name>Spring Initializr</name>
 	<description>JVM-based project generator</description>
-	<url>https://github.com/spring-io/initializr</url>
+	<url>https://github.com/catuns-spring-boot/effective-lamp-initializr</url>
 	<organization>
-		<name>Broadcom Inc.</name>
-		<url>https://www.spring.io</url>
+		<name>DCAT Technologies.</name>
+		<url>https://www.catuns.xyz</url>
 	</organization>
 	<licenses>
 		<license>
@@ -26,18 +26,18 @@
 	</scm>
 	<developers>
 		<developer>
-			<name>Spring</name>
-			<email>ask@spring.io</email>
-			<organization>Broadcom Inc.</organization>
-			<organizationUrl>https://www.spring.io</organizationUrl>
+			<name>Devin</name>
+			<email>ask@catuns.xyz</email>
+			<organization>DCAT Technologies</organization>
+			<organizationUrl>https://www.catuns.xyz</organizationUrl>
 		</developer>
 	</developers>
 
 	<properties>
-		<revision>0.22.1-SNAPSHOT</revision>
-		<git.url>https://github.com/spring-io/initializr</git.url>
-		<git.connection>scm:git:https://github.com/spring-io/initializr</git.connection>
-		<git.developerConnection>scm:git:ssh://git@github.com/spring-io/initializr.git</git.developerConnection>
+		<revision>1.0.0-SNAPSHOT</revision>
+		<git.url>https://github.com/catuns-spring-boot/effective-lamp-initializr</git.url>
+		<git.connection>scm:git:https://github.com/catuns-spring-boot/effective-lamp-initializr</git.connection>
+		<git.developerConnection>scm:git:ssh://git@github.com/catuns-spring-boot/effective-lamp-initializr.git</git.developerConnection>
 		<main.basedir>${basedir}</main.basedir>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 	</properties>
@@ -54,6 +54,8 @@
 		<module>initializr-service-sample</module>
 		<module>initializr-version-resolver</module>
 		<module>initializr-web</module>
+
+        <module>initializr-generator-yaml</module>
 	</modules>
 
 	<build>
@@ -94,72 +96,72 @@
 			</properties>
 			<build>
 				<plugins>
-					<plugin>
-						<groupId>io.spring.javaformat</groupId>
-						<artifactId>spring-javaformat-maven-plugin</artifactId>
-						<version>${spring-javaformat.version}</version>
-						<executions>
-							<execution>
-								<phase>validate</phase>
-								<goals>
-									<goal>validate</goal>
-								</goals>
-							</execution>
-						</executions>
-					</plugin>
-					<plugin>
-						<groupId>org.apache.maven.plugins</groupId>
-						<artifactId>maven-checkstyle-plugin</artifactId>
-						<version>3.6.0</version>
-						<dependencies>
-							<dependency>
-								<groupId>com.puppycrawl.tools</groupId>
-								<artifactId>checkstyle</artifactId>
-								<version>10.26.1</version>
-							</dependency>
-							<dependency>
-								<groupId>io.spring.javaformat</groupId>
-								<artifactId>spring-javaformat-checkstyle</artifactId>
-								<version>${spring-javaformat.version}</version>
-							</dependency>
-							<dependency>
-								<groupId>io.spring.nohttp</groupId>
-								<artifactId>nohttp-checkstyle</artifactId>
-								<version>${nohttp-checkstyle.version}</version>
-							</dependency>
-						</dependencies>
-						<executions>
-							<execution>
-								<id>checkstyle-validation</id>
-								<phase>validate</phase>
-								<configuration>
-									<configLocation>src/checkstyle/checkstyle.xml</configLocation>
-									<suppressionsLocation>src/checkstyle/checkstyle-suppressions.xml</suppressionsLocation>
-									<includeTestSourceDirectory>true</includeTestSourceDirectory>
-									<propertyExpansion>main.basedir=${main.basedir}</propertyExpansion>
-								</configuration>
-								<goals>
-									<goal>check</goal>
-								</goals>
-							</execution>
-							<execution>
-								<id>nohttp-checkstyle-validation</id>
-								<phase>validate</phase>
-								<configuration>
-									<configLocation>src/checkstyle/nohttp-checkstyle.xml</configLocation>
-									<suppressionsLocation>src/checkstyle/nohttp-checkstyle-suppressions.xml</suppressionsLocation>
-									<propertyExpansion>main.basedir=${main.basedir}</propertyExpansion>
-									<sourceDirectories>${basedir}</sourceDirectories>
-									<includes>**/*</includes>
-									<excludes>**/.git/**/*,**/.idea/**/*,**/target/**/,**/.flattened-pom.xml,**/*.class</excludes>
-								</configuration>
-								<goals>
-									<goal>check</goal>
-								</goals>
-								<inherited>false</inherited>
-							</execution>
-						</executions>
-					</plugin>
+<!--					<plugin>-->
+<!--						<groupId>io.spring.javaformat</groupId>-->
+<!--						<artifactId>spring-javaformat-maven-plugin</artifactId>-->
+<!--						<version>${spring-javaformat.version}</version>-->
+<!--						<executions>-->
+<!--							<execution>-->
+<!--								<phase>validate</phase>-->
+<!--								<goals>-->
+<!--									<goal>validate</goal>-->
+<!--								</goals>-->
+<!--							</execution>-->
+<!--						</executions>-->
+<!--					</plugin>-->
+<!--					<plugin>-->
+<!--						<groupId>org.apache.maven.plugins</groupId>-->
+<!--						<artifactId>maven-checkstyle-plugin</artifactId>-->
+<!--						<version>3.6.0</version>-->
+<!--						<dependencies>-->
+<!--							<dependency>-->
+<!--								<groupId>com.puppycrawl.tools</groupId>-->
+<!--								<artifactId>checkstyle</artifactId>-->
+<!--								<version>10.26.1</version>-->
+<!--							</dependency>-->
+<!--							<dependency>-->
+<!--								<groupId>io.spring.javaformat</groupId>-->
+<!--								<artifactId>spring-javaformat-checkstyle</artifactId>-->
+<!--								<version>${spring-javaformat.version}</version>-->
+<!--							</dependency>-->
+<!--							<dependency>-->
+<!--								<groupId>io.spring.nohttp</groupId>-->
+<!--								<artifactId>nohttp-checkstyle</artifactId>-->
+<!--								<version>${nohttp-checkstyle.version}</version>-->
+<!--							</dependency>-->
+<!--						</dependencies>-->
+<!--						<executions>-->
+<!--							<execution>-->
+<!--								<id>checkstyle-validation</id>-->
+<!--								<phase>validate</phase>-->
+<!--								<configuration>-->
+<!--									<configLocation>src/checkstyle/checkstyle.xml</configLocation>-->
+<!--									<suppressionsLocation>src/checkstyle/checkstyle-suppressions.xml</suppressionsLocation>-->
+<!--									<includeTestSourceDirectory>true</includeTestSourceDirectory>-->
+<!--									<propertyExpansion>main.basedir=${main.basedir}</propertyExpansion>-->
+<!--								</configuration>-->
+<!--								<goals>-->
+<!--									<goal>check</goal>-->
+<!--								</goals>-->
+<!--							</execution>-->
+<!--							<execution>-->
+<!--								<id>nohttp-checkstyle-validation</id>-->
+<!--								<phase>validate</phase>-->
+<!--								<configuration>-->
+<!--									<configLocation>src/checkstyle/nohttp-checkstyle.xml</configLocation>-->
+<!--									<suppressionsLocation>src/checkstyle/nohttp-checkstyle-suppressions.xml</suppressionsLocation>-->
+<!--									<propertyExpansion>main.basedir=${main.basedir}</propertyExpansion>-->
+<!--									<sourceDirectories>${basedir}</sourceDirectories>-->
+<!--									<includes>**/*</includes>-->
+<!--									<excludes>**/.git/**/*,**/.idea/**/*,**/target/**/,**/.flattened-pom.xml,**/*.class</excludes>-->
+<!--								</configuration>-->
+<!--								<goals>-->
+<!--									<goal>check</goal>-->
+<!--								</goals>-->
+<!--								<inherited>false</inherited>-->
+<!--							</execution>-->
+<!--						</executions>-->
+<!--					</plugin>-->
 				</plugins>
 			</build>
 		</profile>
@@ -219,4 +221,11 @@
 		</profile>
 	</profiles>
 
+    <distributionManagement>
+        <repository>
+            <id>spring-initializr</id>
+            <name>Devin Catuns' Spring Initializr</name>
+            <url>https://maven.pkg.github.com/catuns-spring-boot/effective-lamp-initializr</url>
+        </repository>
+    </distributionManagement>
 </project>

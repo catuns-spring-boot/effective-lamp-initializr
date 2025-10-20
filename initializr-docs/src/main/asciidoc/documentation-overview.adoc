@@ -58,7 +58,7 @@ in print or electronically.
 Having trouble with Spring Initializr, We'd like to help!
 
 * Ask a question on https://gitter.im/spring-io/initializr[Gitter].
-* Report bugs with Spring Initializr at https://github.com/spring-io/initializr/issues.
+* Report bugs with Spring Initializr at https://github.com/catuns-spring-boot/effective-lamp-initializr/issues.
 
 NOTE: All of Spring Initializr is open source, including the documentation! If you
 find problems with the docs; or if you just want to improve them, please

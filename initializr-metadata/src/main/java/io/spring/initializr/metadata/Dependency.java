@@ -29,6 +29,8 @@ import io.spring.initializr.generator.version.VersionRange;
 
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
+import xyz.catuns.initializr.metadata.CustomDependencyMetadata;
+import xyz.catuns.initializr.metadata.DependencyType;
 
 /**
  * Meta-data for a dependency. Each dependency has a primary identifier and an arbitrary
@@ -38,6 +40,52 @@ import org.springframework.util.StringUtils;
  */
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class Dependency extends MetadataElement implements Describable {
+
+	/**
+	 * Custom metadata for enhanced generation.
+	 */
+	@JsonIgnore
+	private CustomDependencyMetadata customMetadata;
+
+	public CustomDependencyMetadata getCustomMetadata() {
+		if (this.customMetadata == null) {
+			this.customMetadata = new CustomDependencyMetadata();
+		}
+		return this.customMetadata;
+	}
+
+	public void setCustomMetadata(CustomDependencyMetadata customMetadata) {
+		this.customMetadata = customMetadata;
+	}
+
+	public boolean hasCustomMetadata() {
+		return this.customMetadata != null;
+	}
+
+	/**
+	 * Dependency type - can be "dependency", "parent-pom", "bom", etc.
+	 */
+	private DependencyType dependencyType = DependencyType.DEPENDENCY;
+
+	public DependencyType getDependencyType() {
+		return dependencyType;
+	}
+
+	public void setDependencyType(DependencyType dependencyType) {
+		this.dependencyType = dependencyType;
+	}
+
+	public boolean isParentPom() {
+		return dependencyType == DependencyType.PARENT_POM;
+	}
+
+	public boolean isBom() {
+		return dependencyType == DependencyType.BOM;
+	}
+
+	public boolean isRegularDependency() {
+		return dependencyType == DependencyType.DEPENDENCY;
+	}
 
 	/**
 	 * Compile Scope.

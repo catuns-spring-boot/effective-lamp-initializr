@@ -237,11 +237,11 @@ the build:
 			<artifactId>spring-boot-starter-web</artifactId>
 		</dependency>
 		<dependency>
-			<groupId>io.spring.initializr</groupId>
+			<groupId>xyz.catuns.initializr</groupId>
 			<artifactId>initializr-web</artifactId>
 		</dependency>
 		<dependency>
-			<groupId>io.spring.initializr</groupId>
+			<groupId>xyz.catuns.initializr</groupId>
 			<artifactId>initializr-generator-spring</artifactId>
 		</dependency>
 	</dependencies>
@@ -249,7 +249,7 @@ the build:
 	<dependencyManagement>
 		<dependencies>
 			<dependency>
-				<groupId>io.spring.initializr</groupId>
+				<groupId>xyz.catuns.initializr</groupId>
 				<artifactId>initializr-bom</artifactId>
 				<version>{spring-initializr-version}</version>
 				<type>pom</type>
