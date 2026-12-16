@@ -38,7 +38,7 @@ class ApplicationPropertiesContainerContributorTest {
 	void configurationWithDefaultSettings() throws IOException {
 		new ProfiledPropertiesContributor(new ApplicationPropertiesContainer()).contribute(directory);
 		Assertions.assertThat(new ProjectStructure(this.directory))
-			.textFile("src/main/resources/application.yml")
+			.textFile("src/main/resources/application.yaml")
 			.isEmpty();
 	}
 
@@ -47,7 +47,7 @@ class ApplicationPropertiesContainerContributorTest {
 		ApplicationPropertiesContainer container = new ApplicationPropertiesContainer();
 		container.doWith(DEFAULT, p -> p.add("spring.application.name", "test"));
 		new ProfiledPropertiesContributor(container).contribute(this.directory);
-		assertThat(new ProjectStructure(this.directory)).textFile("src/main/resources/application.yml")
+		assertThat(new ProjectStructure(this.directory)).textFile("src/main/resources/application.yaml")
 			.lines()
 			.contains("spring:", "  application:", "    name: test");
 	}
@@ -59,7 +59,7 @@ class ApplicationPropertiesContainerContributorTest {
 		container.resolve(DEV);
 		new ProfiledPropertiesContributor(container).contribute(directory);
 		Assertions.assertThat(new ProjectStructure(this.directory))
-			.textFile("src/main/resources/application-dev.yml")
+			.textFile("src/main/resources/application-dev.yaml")
 			.isEmpty();
 	}
 
@@ -70,7 +70,7 @@ class ApplicationPropertiesContainerContributorTest {
 		properties.doWith(DEV, p -> p.add("spring.application.name", "test"));
 		ProfiledPropertiesContributor contributor = new ProfiledPropertiesContributor(properties);
 		contributor.contribute(this.directory);
-		assertThat(new ProjectStructure(this.directory)).textFile("src/main/resources/application-dev.yml")
+		assertThat(new ProjectStructure(this.directory)).textFile("src/main/resources/application-dev.yaml")
 			.lines()
 			.contains("spring:", "  application:", "    name: test");
 
@@ -83,7 +83,7 @@ class ApplicationPropertiesContainerContributorTest {
 		properties.doWith(TEST, p -> p.add("spring.application.name", "test"));
 		ProfiledPropertiesContributor contributor = new ProfiledPropertiesContributor(properties);
 		contributor.contribute(this.directory);
-		assertThat(new ProjectStructure(this.directory)).textFile("src/test/resources/application-test.yml")
+		assertThat(new ProjectStructure(this.directory)).textFile("src/test/resources/application-test.yaml")
 			.lines()
 			.contains("spring:", "  application:", "    name: test");
 	}

@@ -68,7 +68,11 @@
 				<extensions>true</extensions>
 				<configuration>
 					<publishingServerId>central</publishingServerId>
+					<autoPublish>true</autoPublish>
+					<waitUntil>published</waitUntil>
 					<excludeArtifacts>
+						<!-- Aggregator only: not flattened, and published POMs do not reference it -->
+						<artifact>initializr</artifact>
 						<artifact>initializr-service-sample</artifact>
 					</excludeArtifacts>
 				</configuration>
