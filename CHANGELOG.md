@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/catuns-spring-boot/effective-lamp-initializr/compare/v2.0.0...v2.0.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **build:** upgrade central-publishing-maven-plugin to 0.12.0 for Maven 3.10 ([#21](https://github.com/catuns-spring-boot/effective-lamp-initializr/issues/21)) ([65c6938](https://github.com/catuns-spring-boot/effective-lamp-initializr/commit/65c6938b67aa7fe94e13591fa118ff7681b417b7))
+
 ## [2.0.0](https://github.com/catuns-spring-boot/effective-lamp-initializr/compare/v1.0.1...v2.0.0) (2026-12-16)
 
 
