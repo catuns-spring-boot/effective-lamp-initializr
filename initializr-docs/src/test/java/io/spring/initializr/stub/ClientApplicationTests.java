@@ -39,7 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 // tag::test[]
 @SpringBootTest(webEnvironment = WebEnvironment.NONE)
-@AutoConfigureStubRunner(ids = "io.spring.initializr:initializr-web:${project.version}", stubsMode = StubsMode.LOCAL)
+@AutoConfigureStubRunner(ids = "xyz.catuns.initializr:initializr-web:${project.version}", stubsMode = StubsMode.LOCAL)
 class ClientApplicationTests {
 
 	@Autowired

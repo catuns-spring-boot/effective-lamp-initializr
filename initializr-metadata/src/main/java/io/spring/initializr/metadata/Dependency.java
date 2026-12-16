@@ -65,6 +65,7 @@ public class Dependency extends MetadataElement implements Describable {
 	/**
 	 * Dependency type - can be "dependency", "parent-pom", "bom", etc.
 	 */
+	@JsonIgnore
 	private DependencyType dependencyType = DependencyType.DEPENDENCY;
 
 	public DependencyType getDependencyType() {
@@ -75,6 +76,7 @@ public class Dependency extends MetadataElement implements Describable {
 		this.dependencyType = dependencyType;
 	}
 
+	@JsonIgnore
 	public boolean isParentPom() {
 		return dependencyType == DependencyType.PARENT_POM;
 	}
@@ -83,6 +85,7 @@ public class Dependency extends MetadataElement implements Describable {
 		return dependencyType == DependencyType.BOM;
 	}
 
+	@JsonIgnore
 	public boolean isRegularDependency() {
 		return dependencyType == DependencyType.DEPENDENCY;
 	}
