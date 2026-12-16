@@ -36,13 +36,15 @@ public class Dependency extends MetadataElement implements Describable {
 	 * Custom metadata for enhanced generation.
 	 */
 	@JsonIgnore
-	private CustomDependencyMetadata customMetadata;
+	private @Nullable CustomDependencyMetadata customMetadata;
 
 	public CustomDependencyMetadata getCustomMetadata() {
-		if (this.customMetadata == null) {
-			this.customMetadata = new CustomDependencyMetadata();
+		CustomDependencyMetadata metadata = this.customMetadata;
+		if (metadata == null) {
+			metadata = new CustomDependencyMetadata();
+			this.customMetadata = metadata;
 		}
-		return this.customMetadata;
+		return metadata;
 	}
 
 	public void setCustomMetadata(CustomDependencyMetadata customMetadata) {

@@ -14,6 +14,9 @@
 
 package xyz.catuns.initializr.generator.spring.properties;
 
+import io.spring.initializr.generator.buildsystem.SourceSet;
+import org.jspecify.annotations.Nullable;
+
 import java.nio.file.Path;
 
 /**
@@ -45,11 +48,19 @@ public enum ProfileType {
 		return rootPackage;
 	}
 
+	/**
+	 * Return the source set whose resources hold this profile's file.
+	 * @return the source set
+	 */
+	public SourceSet getSourceSet() {
+		return "test".equals(this.rootPackage) ? SourceSet.TEST : SourceSet.MAIN;
+	}
+
 	public String getProfileName() {
 		return this == DEFAULT ? "default" : name().toLowerCase();
 	}
 
-	public static ProfileType fromName(String name) {
+	public static ProfileType fromName(@Nullable String name) {
 		if (name == null || name.isEmpty() || "default".equalsIgnoreCase(name)) {
 			return DEFAULT;
 		}

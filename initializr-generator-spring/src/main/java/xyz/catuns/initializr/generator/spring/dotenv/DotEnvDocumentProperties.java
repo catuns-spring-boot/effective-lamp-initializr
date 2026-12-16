@@ -14,6 +14,8 @@
 
 package xyz.catuns.initializr.generator.spring.dotenv;
 
+import org.jspecify.annotations.Nullable;
+
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.NestedConfigurationProperty;
 
@@ -42,7 +44,7 @@ public class DotEnvDocumentProperties {
 		/**
 		 * name for the env file ex: example -> .env.example
 		 */
-		private String name;
+		private @Nullable String name;
 
 		/**
 		 * Should add to .gitignore
@@ -57,11 +59,11 @@ public class DotEnvDocumentProperties {
 			this.gitignore = gitignore;
 		}
 
-		public String getName() {
+		public @Nullable String getName() {
 			return name;
 		}
 
-		public void setName(String name) {
+		public void setName(@Nullable String name) {
 			this.name = name;
 		}
 

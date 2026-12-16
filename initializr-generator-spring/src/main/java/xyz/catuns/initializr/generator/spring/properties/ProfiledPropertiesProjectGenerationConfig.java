@@ -14,64 +14,41 @@
 
 package xyz.catuns.initializr.generator.spring.properties;
 
-import io.spring.initializr.generator.condition.ConditionalOnConfigurationFileFormat;
-import io.spring.initializr.generator.configuration.format.ConfigurationFileFormat;
-import io.spring.initializr.generator.configuration.format.properties.PropertiesFormat;
-import io.spring.initializr.generator.configuration.format.yaml.YamlFormat;
-import io.spring.initializr.generator.project.ProjectDescription;
 import io.spring.initializr.generator.project.ProjectGenerationConfiguration;
 import io.spring.initializr.generator.spring.properties.ApplicationProperties;
 import io.spring.initializr.generator.spring.properties.ApplicationPropertiesContainer;
 import io.spring.initializr.generator.spring.scm.git.GitIgnoreCustomizer;
-import org.apache.commons.logging.Log;
-import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.ComponentScan;
 import xyz.catuns.initializr.generator.spring.dotenv.DotEnvDocument;
 import xyz.catuns.initializr.generator.spring.dotenv.DotEnvDocumentContainer;
 
-import java.util.List;
-
+/**
+ * Configuration for profile-specific application properties. Profile files are written
+ * by the application properties contributors, in the project's configuration file
+ * format.
+ *
+ * @author Devin Catuns
+ */
 @ProjectGenerationConfiguration
-@ComponentScan(basePackageClasses = ApplicationPropertiesContainer.class)
 public class ProfiledPropertiesProjectGenerationConfig {
 
-	private static final Log log = LogFactory.getLog(ProfiledPropertiesProjectGenerationConfig.class);
-
 	@Bean
-	ApplicationPropertiesContainer yamlProfiledApplicationProperties(
-            ApplicationProperties defaultProperties,
-            ObjectProvider<ApplicationPropertiesContainerCustomizer> customizers,
-            ConfigurationFileFormat fileFormat
-    ) {
-        ApplicationPropertiesContainer profiles = new ApplicationPropertiesContainer(defaultProperties, fileFormat);
-		customizers.orderedStream().forEach((customizer) -> customizer.customize(profiles));
-		return profiles;
+	ApplicationPropertiesContainer applicationPropertiesContainer(ApplicationProperties applicationProperties,
+			ObjectProvider<ApplicationPropertiesContainerCustomizer> customizers) {
+		ApplicationPropertiesContainer container = new ApplicationPropertiesContainer(applicationProperties);
+		customizers.orderedStream().forEach((customizer) -> customizer.customize(container));
+		return container;
 	}
 
-
-    @Bean
-    @ConditionalOnMissingBean
-    ConfigurationFileFormat propertiesConfigurationFileFormat() {
-        return new YamlFormat();
-    }
-
 	@Bean
-	ProfiledPropertiesContributor profiledApplicationPropertiesContributor(ApplicationPropertiesContainer properties) {
-		return new ProfiledPropertiesContributor(properties);
+	GitIgnoreCustomizer propertiesGitIgnoreCustomizer(DotEnvDocumentContainer container) {
+		String[] ignored = container.getDocuments()
+			.stream()
+			.filter(DotEnvDocument::isGitIgnore)
+			.map(DotEnvDocument::getFileName)
+			.toArray(String[]::new);
+		return (gitIgnore) -> gitIgnore.addSectionIfAbsent("Environment Variables").add(ignored);
 	}
 
-    @Bean
-    GitIgnoreCustomizer propertiesGitIgnoreCustomizer(DotEnvDocumentContainer container) {
-        String[] ignoredArray = container.getDocuments().stream()
-                .filter(DotEnvDocument::isGitIgnore)
-                .map(DotEnvDocument::getFileName)
-                .toArray(String[]::new);
-        return d -> {
-            d.addSectionIfAbsent("Environment Variables")
-                    .add(ignoredArray);
-        };
-    }
 }
