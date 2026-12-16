@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.0.1](https://github.com/catuns-spring-boot/effective-lamp-initializr/compare/v2.0.0...v2.0.1) (2026-12-16)
+## [2.0.1](https://github.com/catuns-spring-boot/effective-lamp-initializr/releases/tag/v2.0.1) (2026-12-16)
 
 
 ### Bug Fixes
