@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "include-component-in-tag": false,
+  "bootstrap-sha": "0d2bf822e35597eb5a6026519579a561e7231f49",
+  "pull-request-title-pattern": "chore(release): publish ${version}",
+  "packages": {
+    ".": {
+      "package-name": "initializr",
+      "changelog-path": "CHANGELOG.md"
+    }
+  }
+}

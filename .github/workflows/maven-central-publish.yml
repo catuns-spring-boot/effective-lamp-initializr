@@ -1,10 +1,23 @@
 name: Maven Central Publish
 
+# Pushes to main publish a snapshot: the patch after the last release (from
+# .release-please-manifest.json) as -SNAPSHOT, or the POM's revision before the
+# first release. With a version (called by the release-please workflow, or run
+# by hand to retry a failed release), the v<version> tag is published.
 on:
-  release:
-    types: [created]
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version to publish from its existing v<version> tag, e.g. 1.2.0'
+        type: string
+        required: true
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
 
 jobs:
   publish:
@@ -15,6 +28,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version && format('v{0}', inputs.version) || '' }}
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -31,16 +46,24 @@ jobs:
       - name: Resolve version
         id: version
         shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
-          if [[ "${{ github.event_name }}" == "release" ]]; then
-            version="${GITHUB_REF_NAME#v}"
+          if [[ -n "$RELEASE_VERSION" ]]; then
+            version="${RELEASE_VERSION#v}"
+            if [[ "$version" == *-SNAPSHOT ]]; then
+              echo "::error::Release version must not be a SNAPSHOT: $version"; exit 1
+            fi
           else
-            version=$(sed -n 's/^.*<revision>\(.*\)<\/revision>.*$/\1/p' pom.xml)
+            released=$(jq -r '."."' .release-please-manifest.json)
+            if [[ "$released" == "0.0.0" ]]; then
+              version=$(sed -n 's/^.*<revision>\(.*\)<\/revision>.*$/\1/p' pom.xml)
+            else
+              IFS=. read -r major minor patch <<< "${released%%-*}"
+              version="$major.$minor.$((patch + 1))-SNAPSHOT"
+            fi
           fi
-          if [[ "${{ github.event_name }}" == "release" && "$version" == *-SNAPSHOT ]]; then
-            echo "::error::Release tag must not be a SNAPSHOT version: $version"; exit 1
-          fi
-          echo "Publishing version $version"
+          echo "Publishing version $version" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "revision=$version" >> "$GITHUB_OUTPUT"
 
       - name: Publish to Maven Central
