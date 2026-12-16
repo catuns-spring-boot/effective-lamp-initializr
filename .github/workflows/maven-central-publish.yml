@@ -74,8 +74,14 @@ jobs:
           echo "Publishing version $version" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "revision=$version" >> "$GITHUB_OUTPUT"
 
+      # Maven 3.10 only sends the 'central' server credentials to repo.maven.apache.org
+      # by default, so snapshot uploads to central.sonatype.com would go out without
+      # them (HTTP 401). credentialScope=id restores the Maven 3.9 id-only matching.
       - name: Publish to Maven Central
-        run: ./mvnw --no-transfer-progress --batch-mode deploy -P full,release -Drevision=${{ steps.version.outputs.revision }}
+        run: >-
+          ./mvnw --no-transfer-progress --batch-mode deploy -P full,release
+          -Drevision=${{ steps.version.outputs.revision }}
+          -Dmaven.repository.credentialScope=id
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_TOKEN: ${{ secrets.MAVEN_CENTRAL_TOKEN }}
