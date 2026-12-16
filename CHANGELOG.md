@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0](https://github.com/catuns-spring-boot/effective-lamp-initializr/compare/v1.0.1...v2.0.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* Requires Spring Boot 4.2 (Jackson 3) and JDK 25 to build. ApplicationPropertiesContainer now resolves an ApplicationPropertiesFile per ProfileType instead of an ApplicationProperties, empty profile files are no longer generated, ProfiledPropertiesContributor is removed, and the configuration file format is no longer forced to YAML. Spring Cloud Contract stubs of initializr-web are no longer published. Registering generation configurations in META-INF/spring.factories is deprecated in favor of META-INF/spring/io.spring.initializr.generator.project.ProjectGenerationConfiguration.imports.
+
+### Features
+
+* build on upstream Spring Initializr with Spring Boot 4.2 ([78576fa](https://github.com/catuns-spring-boot/effective-lamp-initializr/commit/78576fac825563708bfe5210fca244357ff06afa))
+
 ## [1.0.1](https://github.com/catuns-spring-boot/effective-lamp-initializr/releases/tag/v1.0.1) (2026-12-16)
 
 
