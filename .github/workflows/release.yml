@@ -14,13 +14,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7.0.1
+      - name: Set up JDK
+        uses: actions/setup-java@v6.3.0
+        with:
+          java-version-file: '.sdkmanrc'
+          cache: 'maven'
       - name: Set up JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6.3.0
         with:
           java-version: '17'
           distribution: 'liberica'
           cache: 'maven'
+          set-default: false
       - name: Maven deploy
         run: ./mvnw --no-transfer-progress --batch-mode --update-snapshots -DaltDeploymentRepository=local::file:./maven-repo/ clean deploy -Pfull
       - name: Read version
@@ -29,9 +35,9 @@ jobs:
         run: | 
           version=$(sed -n 's/^.*<revision>\(.*\)<\/revision>.*$/\1/p' pom.xml)
           echo "Version is $version"
-          echo "version=$version" >> $GITHUB_OUTPUT
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Stage Release
-        uses: spring-io/artifactory-deploy-action@dc1913008c0599f0c4b1fdafb6ff3c502b3565ea # v0.0.2
+        uses: spring-io/artifactory-deploy-action@v0.0.8
         with:
           build-name: ${{ format('initializr-{0}', steps.read-version.outputs.version)}}
           folder: 'maven-repo'
@@ -52,9 +58,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7.0.1
       - name: Sync to Maven Central
-        uses: ./.github/actions/sync-to-maven-central
+        uses: $/.github/actions/sync-to-maven-central
         with:
           jfrog-cli-config-token: ${{ secrets.JF_ARTIFACTORY_SPRING }}
           sonatype-token: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
@@ -68,7 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Set up JFrog CLI
-        uses: jfrog/setup-jfrog-cli@c32bf10843e4071112c4ea3abf622d3b27cd8c17 # v4.7.0
+        uses: jfrog/setup-jfrog-cli@v5.3.6
         env:
           JF_ENV_SPRING: ${{ secrets.JF_ARTIFACTORY_SPRING }}
       - name: Promote build
@@ -83,9 +89,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7.0.1
       - name: Create GitHub Release
-        uses: ./.github/actions/create-github-release
+        uses: $/.github/actions/create-github-release
         with:
           milestone: ${{ needs.build-and-stage-release.outputs.version }}
           token: ${{ secrets.GH_ACTIONS_REPO_TOKEN }}

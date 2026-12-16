@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.controller;
@@ -20,6 +9,7 @@ import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
 import io.spring.initializr.generator.version.Version;
+import io.spring.initializr.metadata.DefaultMetadataElement;
 import io.spring.initializr.metadata.DependencyMetadata;
 import io.spring.initializr.metadata.DependencyMetadataProvider;
 import io.spring.initializr.metadata.InitializrConfiguration.Platform;
@@ -36,11 +26,13 @@ import io.spring.initializr.web.mapper.InitializrMetadataV2JsonMapper;
 import io.spring.initializr.web.mapper.InitializrMetadataVersion;
 import io.spring.initializr.web.project.InvalidProjectRequestException;
 import jakarta.servlet.http.HttpServletResponse;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.Assert;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -68,58 +60,109 @@ public class ProjectMetadataController extends AbstractMetadataController {
 		this.dependencyMetadataProvider = dependencyMetadataProvider;
 	}
 
+	/**
+	 * Return the metadata configuration.
+	 * @return the metadata
+	 */
 	@GetMapping(path = "/metadata/config", produces = "application/json")
 	public InitializrMetadata config() {
 		return this.metadataProvider.get();
 	}
 
+	/**
+	 * Return the capabilities of the service in HAL format.
+	 * @return the capabilities
+	 */
 	@GetMapping(path = { "/", "/metadata/client" }, produces = "application/hal+json")
 	public ResponseEntity<String> serviceCapabilitiesHal() {
 		return serviceCapabilitiesFor(InitializrMetadataVersion.V2_1, HAL_JSON_CONTENT_TYPE);
 	}
 
+	/**
+	 * Return the capabilities of the service in v2.3 format.
+	 * @return the capabilities
+	 */
 	@GetMapping(path = { "/", "/metadata/client" }, produces = { "application/vnd.initializr.v2.3+json" })
 	public ResponseEntity<String> serviceCapabilitiesV23() {
 		return serviceCapabilitiesFor(InitializrMetadataVersion.V2_3);
 	}
 
+	/**
+	 * Return the capabilities of the service in v2.2 format.
+	 * @return the capabilities
+	 */
 	@GetMapping(path = { "/", "/metadata/client" }, produces = { "application/vnd.initializr.v2.2+json" })
 	public ResponseEntity<String> serviceCapabilitiesV22() {
 		return serviceCapabilitiesFor(InitializrMetadataVersion.V2_2);
 	}
 
+	/**
+	 * Return the capabilities of the service in v2.1 format.
+	 * @return the capabilities
+	 */
 	@GetMapping(path = { "/", "/metadata/client" },
 			produces = { "application/vnd.initializr.v2.1+json", "application/json" })
 	public ResponseEntity<String> serviceCapabilitiesV21() {
 		return serviceCapabilitiesFor(InitializrMetadataVersion.V2_1);
 	}
 
+	/**
+	 * Return the capabilities of the service in v2 format.
+	 * @return the capabilities
+	 */
 	@GetMapping(path = { "/", "/metadata/client" }, produces = "application/vnd.initializr.v2+json")
 	public ResponseEntity<String> serviceCapabilitiesV2() {
 		return serviceCapabilitiesFor(InitializrMetadataVersion.V2);
 	}
 
+	/**
+	 * Return the dependencies in v2.3 format.
+	 * @param bootVersion the Spring Boot version, or {@code null} for the default
+	 * @return the dependencies
+	 */
 	@GetMapping(path = "/dependencies", produces = "application/vnd.initializr.v2.3+json")
 	public ResponseEntity<String> dependenciesV23(@RequestParam(required = false) String bootVersion) {
 		return dependenciesFor(InitializrMetadataVersion.V2_3, bootVersion);
 	}
 
+	/**
+	 * Return the dependencies in v2.2 format.
+	 * @param bootVersion the Spring Boot version, or {@code null} for the default
+	 * @return the dependencies
+	 */
 	@GetMapping(path = "/dependencies", produces = "application/vnd.initializr.v2.2+json")
 	public ResponseEntity<String> dependenciesV22(@RequestParam(required = false) String bootVersion) {
 		return dependenciesFor(InitializrMetadataVersion.V2_2, bootVersion);
 	}
 
+	/**
+	 * Return the dependencies in v2.1 format.
+	 * @param bootVersion the Spring Boot version, or {@code null} for the default
+	 * @return the dependencies
+	 */
 	@GetMapping(path = "/dependencies", produces = { "application/vnd.initializr.v2.1+json", "application/json" })
 	public ResponseEntity<String> dependenciesV21(@RequestParam(required = false) String bootVersion) {
 		return dependenciesFor(InitializrMetadataVersion.V2_1, bootVersion);
 	}
 
+	/**
+	 * Handle invalid metadata.
+	 * @param response the response
+	 * @param ex the exception
+	 * @throws IOException if sending the error fails
+	 */
 	@ExceptionHandler
 	public void invalidMetadataRequest(HttpServletResponse response, InvalidInitializrMetadataException ex)
 			throws IOException {
 		response.sendError(HttpStatus.BAD_REQUEST.value(), ex.getMessage());
 	}
 
+	/**
+	 * Handle an invalid project request.
+	 * @param response the response
+	 * @param ex the exception
+	 * @throws IOException if sending the error fails
+	 */
 	@ExceptionHandler
 	public void invalidProjectRequest(HttpServletResponse response, InvalidProjectRequestException ex)
 			throws IOException {
@@ -144,13 +187,13 @@ public class ProjectMetadataController extends AbstractMetadataController {
 	 * @param bootVersion the Spring Boot version.
 	 * @return the {@link ResponseEntity}
 	 */
-	protected ResponseEntity<String> dependenciesFor(InitializrMetadataVersion metadataVersion, String bootVersion) {
+	protected ResponseEntity<String> dependenciesFor(InitializrMetadataVersion metadataVersion,
+			@Nullable String bootVersion) {
 		InitializrMetadata metadata = this.metadataProvider.get();
-		Version effectiveBootVersion = (bootVersion != null) ? Version.parse(bootVersion)
-				: Version.parse(metadata.getBootVersions().getDefault().getId());
+		Version effectiveBootVersion = resolveBootVersion(metadata, bootVersion);
 		Platform platform = metadata.getConfiguration().getEnv().getPlatform();
 		if (!platform.isCompatibleVersion(effectiveBootVersion)) {
-			throw new InvalidProjectRequestException("Invalid Spring Boot version '" + bootVersion
+			throw new InvalidProjectRequestException("Invalid Spring Boot version '" + effectiveBootVersion
 					+ "', Spring Boot compatibility range is " + platform.determineCompatibilityRangeRequirement());
 		}
 		DependencyMetadata dependencyMetadata = this.dependencyMetadataProvider.get(metadata, effectiveBootVersion);
@@ -160,6 +203,26 @@ public class ProjectMetadataController extends AbstractMetadataController {
 			.eTag(createUniqueId(content))
 			.cacheControl(determineCacheControlFor(metadata))
 			.body(content);
+	}
+
+	private Version resolveBootVersion(InitializrMetadata metadata, @Nullable String bootVersion) {
+		if (bootVersion == null) {
+			return getDefaultBootVersion(metadata);
+		}
+		Version effectiveBootVersion = metadata.resolveBootVersion(bootVersion);
+		if (effectiveBootVersion == null) {
+			throw new InvalidProjectRequestException(
+					"Invalid Spring Boot version '" + bootVersion + "' check project metadata");
+		}
+		return effectiveBootVersion;
+	}
+
+	private Version getDefaultBootVersion(InitializrMetadata metadata) {
+		DefaultMetadataElement element = metadata.getBootVersions().getDefault();
+		Assert.state(element != null, "'element' must not be null");
+		String id = element.getId();
+		Assert.state(id != null, "'id' must not be null");
+		return Version.parse(id);
 	}
 
 	private ResponseEntity<String> serviceCapabilitiesFor(InitializrMetadataVersion metadataVersion) {

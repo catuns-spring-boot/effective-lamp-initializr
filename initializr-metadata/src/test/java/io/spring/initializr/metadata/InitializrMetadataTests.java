@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.metadata;
@@ -179,9 +168,11 @@ class InitializrMetadataTests {
 			.get("foo-bom")
 			.resolve(Version.parse("1.3.7.BUILD-SNAPSHOT"))
 			.getVersion()).isEqualTo("1.1.0-BUILD-SNAPSHOT");
-		assertThat(metadata.getDependencies().get("bar").resolve(Version.parse("1.3.6.RELEASE")).getVersion())
-			.isEqualTo("0.1.0.RELEASE");
-		assertThat(metadata.getDependencies().get("bar").resolve(Version.parse("1.3.7.BUILD-SNAPSHOT")).getVersion())
+		assertThat(metadata.getDependencies()).isNotNull();
+		io.spring.initializr.metadata.Dependency barDependency = metadata.getDependencies().get("bar");
+		assertThat(barDependency).isNotNull();
+		assertThat(barDependency.resolve(Version.parse("1.3.6.RELEASE")).getVersion()).isEqualTo("0.1.0.RELEASE");
+		assertThat(barDependency.resolve(Version.parse("1.3.7.BUILD-SNAPSHOT")).getVersion())
 			.isEqualTo("0.2.0.RELEASE");
 		assertThat(metadata.getConfiguration()
 			.getEnv()
@@ -211,8 +202,41 @@ class InitializrMetadataTests {
 		assertThat(metadata.getPackageName().getContent()).isEqualTo("org.ac_me.foo_bar");
 	}
 
+	@Test
+	void resolveBootVersionUsesUpdatedVersions() {
+		InitializrMetadata metadata = initializeMetadata("4.0.1");
+		assertThat(metadata.resolveBootVersion("4.x.x")).hasToString("4.0.1");
+		metadata.updateSpringBootVersions(List.of(DefaultMetadataElement.create("4.0.2", false)));
+		assertThat(metadata.resolveBootVersion("4.x.x")).hasToString("4.0.2");
+	}
+
+	@Test
+	void resolveBootVersionUsesVersionsThatAreSetWithoutUpdatingTheCompatibilityRanges() {
+		InitializrMetadata metadata = initializeMetadata();
+		metadata.getBootVersions()
+			.setContent(List.of(DefaultMetadataElement.create("4.0.1", false),
+					DefaultMetadataElement.create("4.0.2", true)));
+		assertThat(metadata.resolveBootVersion("4.x.x")).hasToString("4.0.2");
+	}
+
+	@Test
+	void resolveBootVersionIgnoresAvailableVersionsThatCannotBeParsed() {
+		InitializrMetadata metadata = initializeMetadata();
+		metadata.getBootVersions()
+			.setContent(List.of(DefaultMetadataElement.create("4.0.1", false),
+					DefaultMetadataElement.create("not-a-version", false)));
+		assertThat(metadata.resolveBootVersion("4.x.x")).hasToString("4.0.1");
+	}
+
 	private InitializrMetadata initializeMetadata() {
 		return new InitializrMetadata();
+	}
+
+	private InitializrMetadata initializeMetadata(String... bootVersions) {
+		InitializrMetadata metadata = initializeMetadata();
+		metadata.updateSpringBootVersions(
+				Arrays.stream(bootVersions).map((version) -> DefaultMetadataElement.create(version, false)).toList());
+		return metadata;
 	}
 
 	private void addTestDependencyGroup(InitializrMetadata metadata, Dependency... dependencies) {

@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web;
@@ -23,17 +12,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Enumeration;
-import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.spring.initializr.generator.test.project.ProjectStructure;
 import io.spring.initializr.web.AbstractInitializrIntegrationTests.Config;
 import io.spring.initializr.web.mapper.InitializrMetadataVersion;
@@ -44,28 +28,30 @@ import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.util.StreamUtils;
-import org.springframework.web.client.RestTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
+ * Base class for Initializr integration tests. Provides assertions on metadata and
+ * generated projects, but no way to invoke the service. Extend
+ * {@link AbstractInitializrControllerIntegrationTests} or
+ * {@link AbstractFullStackInitializrIntegrationTests} instead.
+ *
  * @author Stephane Nicoll
+ * @author Moritz Halbritter
  */
 @SpringBootTest(classes = Config.class)
 public abstract class AbstractInitializrIntegrationTests {
@@ -74,76 +60,40 @@ public abstract class AbstractInitializrIntegrationTests {
 
 	protected static final MediaType CURRENT_METADATA_MEDIA_TYPE = InitializrMetadataVersion.V2_3.getMediaType();
 
-	private static final ObjectMapper objectMapper = new ObjectMapper();
+	private static final JsonMapper jsonMapper = JsonMapper.builder().build();
 
-	public Path folder;
-
-	@Autowired
-	private RestTemplateBuilder restTemplateBuilder;
-
-	private RestTemplate restTemplate;
+	private Path folder;
 
 	@BeforeEach
 	void before(@TempDir Path folder) {
-		this.restTemplate = this.restTemplateBuilder.build();
 		this.folder = folder;
 	}
 
-	protected abstract String createUrl(String context);
-
 	/**
-	 * Validate the "Content-Type" header of the specified response.
-	 * @param response the response
-	 * @param expected the expected result
+	 * Return the authority ({@code host[:port]}) of the service under test. Replaces the
+	 * {@code @host@} placeholder in JSON files read by {@link #readJsonFrom(String)}.
+	 * @return the authority, e.g. {@code start.example.com} or {@code localhost:8080}
 	 */
-	protected void validateContentType(ResponseEntity<String> response, MediaType expected) {
-		MediaType actual = response.getHeaders().getContentType();
-		assertThat(actual).isNotNull();
-		assertThat(actual.isCompatibleWith(expected))
-			.as("Non compatible media-type, expected " + expected + ", got " + actual)
-			.isTrue();
+	protected String authority() {
+		return "";
 	}
 
 	protected JsonNode parseJson(String text) {
-		try {
-			return objectMapper.readTree(text);
-		}
-		catch (IOException ex) {
-			throw new IllegalArgumentException("Invalid json", ex);
-		}
+		return jsonMapper.readTree(text);
 	}
 
-	protected void validateMetadata(ResponseEntity<String> response, MediaType mediaType, String version,
-			JSONCompareMode compareMode) {
-		try {
-			validateContentType(response, mediaType);
-			JSONObject json = new JSONObject(response.getBody());
-			JSONObject expected = readMetadataJson(version);
-			JSONAssert.assertEquals(expected, json, compareMode);
-		}
-		catch (JSONException ex) {
-			throw new IllegalArgumentException("Invalid json", ex);
-		}
-	}
-
-	protected void validateDefaultMetadata(ResponseEntity<String> response) {
-		validateContentType(response, DEFAULT_METADATA_MEDIA_TYPE);
-		validateMetadata(response.getBody(), "2.1.0");
-	}
-
-	protected void validateCurrentMetadata(ResponseEntity<String> response) {
-		validateContentType(response, CURRENT_METADATA_MEDIA_TYPE);
-		validateMetadata(response.getBody(), "2.3.0");
-	}
-
-	protected void validateDefaultMetadata(String json) {
+	protected void validateDefaultMetadata(@Nullable String json) {
 		validateMetadata(json, "2.1.0");
 	}
 
-	protected void validateMetadata(String json, String version) {
+	protected void validateMetadata(@Nullable String json, String version) {
+		validateMetadata(json, version, JSONCompareMode.STRICT);
+	}
+
+	protected void validateMetadata(@Nullable String json, String version, JSONCompareMode compareMode) {
 		try {
 			JSONObject expected = readMetadataJson(version);
-			JSONAssert.assertEquals(expected, new JSONObject(json), JSONCompareMode.STRICT);
+			JSONAssert.assertEquals(expected, new JSONObject(json), compareMode);
 		}
 		catch (JSONException ex) {
 			throw new IllegalArgumentException("Invalid json", ex);
@@ -196,55 +146,13 @@ public abstract class AbstractInitializrIntegrationTests {
 		return getProjectStructure(content, ArchiveType.TGZ);
 	}
 
-	protected ProjectStructure downloadZip(String context) {
-		byte[] body = downloadArchive(context).getBody();
-		return projectFromArchive(body);
-	}
-
-	protected ProjectStructure downloadTgz(String context) {
-		byte[] body = downloadArchive(context).getBody();
-		return tgzProjectAssert(body);
-	}
-
-	protected ResponseEntity<byte[]> downloadArchive(String context) {
-		return this.restTemplate.getForEntity(createUrl(context), byte[].class);
-	}
-
-	protected ResponseEntity<String> invokeHome(String userAgentHeader, String... acceptHeaders) {
-		return execute("/", String.class, userAgentHeader, acceptHeaders);
-	}
-
-	protected <T> ResponseEntity<T> execute(String contextPath, Class<T> responseType, String userAgentHeader,
-			String... acceptHeaders) {
-		HttpHeaders headers = new HttpHeaders();
-		if (userAgentHeader != null) {
-			headers.set("User-Agent", userAgentHeader);
-		}
-		if (acceptHeaders != null) {
-			List<MediaType> mediaTypes = new ArrayList<>();
-			for (String acceptHeader : acceptHeaders) {
-				mediaTypes.add(MediaType.parseMediaType(acceptHeader));
-			}
-			headers.setAccept(mediaTypes);
-		}
-		else {
-			headers.setAccept(Collections.emptyList());
-		}
-		return this.restTemplate.exchange(createUrl(contextPath), HttpMethod.GET, new HttpEntity<Void>(headers),
-				responseType);
-	}
-
 	protected ProjectStructure getProjectStructure(byte[] content, ArchiveType archiveType) {
 		try {
 			Path archiveFile = writeArchive(content);
 			Path project = this.folder.resolve("project");
 			switch (archiveType) {
-				case ZIP:
-					unzip(archiveFile, project);
-					break;
-				case TGZ:
-					untar(archiveFile, project);
-					break;
+				case ZIP -> unzip(archiveFile, project);
+				case TGZ -> untar(archiveFile, project);
 			}
 			return new ProjectStructure(project);
 		}
@@ -332,26 +240,13 @@ public abstract class AbstractInitializrIntegrationTests {
 			ClassPathResource resource = new ClassPathResource(path);
 			try (InputStream in = resource.getInputStream()) {
 				String json = StreamUtils.copyToString(in, StandardCharsets.UTF_8);
-				String placeholder = "";
-				if (this instanceof AbstractInitializrControllerIntegrationTests) {
-					placeholder = ((AbstractInitializrControllerIntegrationTests) this).host;
-				}
-				if (this instanceof AbstractFullStackInitializrIntegrationTests test) {
-					placeholder = test.host + ":" + test.port;
-				}
-				// Let's parse the port as it is random
-				// TODO: put the port back somehow so it appears in stubs
-				String content = json.replaceAll("@host@", placeholder);
+				String content = json.replaceAll("@host@", authority());
 				return new JSONObject(content);
 			}
 		}
 		catch (Exception ex) {
 			throw new IllegalStateException("Cannot read JSON from path=" + path);
 		}
-	}
-
-	public RestTemplate getRestTemplate() {
-		return this.restTemplate;
 	}
 
 	private enum ArchiveType {

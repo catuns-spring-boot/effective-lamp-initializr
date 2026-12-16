@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.buildsystem;
@@ -19,6 +8,8 @@ package io.spring.initializr.generator.buildsystem;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * A container for items.
@@ -31,9 +22,9 @@ public class BuildItemContainer<I, V> {
 
 	private final Map<I, V> items;
 
-	private final Function<I, V> itemResolver;
+	private final Function<I, @Nullable V> itemResolver;
 
-	protected BuildItemContainer(Map<I, V> items, Function<I, V> itemResolver) {
+	protected BuildItemContainer(Map<I, V> items, Function<I, @Nullable V> itemResolver) {
 		this.items = items;
 		this.itemResolver = itemResolver;
 	}
@@ -77,7 +68,7 @@ public class BuildItemContainer<I, V> {
 	 * @param id the id of an item
 	 * @return the item or {@code null}
 	 */
-	public V get(I id) {
+	public @Nullable V get(I id) {
 		return this.items.get(id);
 	}
 

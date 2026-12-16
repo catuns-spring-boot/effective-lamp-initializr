@@ -1,20 +1,11 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.buildsystem;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * General build settings.
@@ -23,11 +14,11 @@ package io.spring.initializr.generator.buildsystem;
  */
 public class BuildSettings {
 
-	private final String group;
+	private final @Nullable String group;
 
-	private final String artifact;
+	private final @Nullable String artifact;
 
-	private final String version;
+	private final @Nullable String version;
 
 	protected BuildSettings(Builder<?> builder) {
 		this.group = builder.group;
@@ -39,7 +30,7 @@ public class BuildSettings {
 	 * Return the identifier of the group for the project.
 	 * @return the group identifier or {@code null}
 	 */
-	public String getGroup() {
+	public @Nullable String getGroup() {
 		return this.group;
 	}
 
@@ -47,7 +38,7 @@ public class BuildSettings {
 	 * Return the identifier of the project.
 	 * @return the project identifier or {@code null}
 	 */
-	public String getArtifact() {
+	public @Nullable String getArtifact() {
 		return this.artifact;
 	}
 
@@ -55,7 +46,7 @@ public class BuildSettings {
 	 * Return the version of the project.
 	 * @return the project version or {@code null}
 	 */
-	public String getVersion() {
+	public @Nullable String getVersion() {
 		return this.version;
 	}
 
@@ -66,11 +57,11 @@ public class BuildSettings {
 	 */
 	public abstract static class Builder<B extends Builder<B>> {
 
-		private String group;
+		private @Nullable String group;
 
-		private String artifact;
+		private @Nullable String artifact;
 
-		private String version = "0.0.1-SNAPSHOT";
+		private @Nullable String version = "0.0.1-SNAPSHOT";
 
 		protected Builder() {
 		}
@@ -80,7 +71,7 @@ public class BuildSettings {
 		 * @param group the group ID
 		 * @return this for method chaining
 		 */
-		public B group(String group) {
+		public B group(@Nullable String group) {
 			this.group = group;
 			return self();
 		}
@@ -90,7 +81,7 @@ public class BuildSettings {
 		 * @param artifact the artifact ID
 		 * @return this for method chaining
 		 */
-		public B artifact(String artifact) {
+		public B artifact(@Nullable String artifact) {
 			this.artifact = artifact;
 			return self();
 		}
@@ -100,11 +91,15 @@ public class BuildSettings {
 		 * @param version the version
 		 * @return this for method chaining
 		 */
-		public B version(String version) {
+		public B version(@Nullable String version) {
 			this.version = version;
 			return self();
 		}
 
+		/**
+		 * Return this builder.
+		 * @return this builder
+		 */
 		@SuppressWarnings("unchecked")
 		protected B self() {
 			return (B) this;

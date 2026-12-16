@@ -1,24 +1,11 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.spring.properties;
 
-import java.io.PrintWriter;
-import java.io.StringWriter;
-
+import io.spring.initializr.generator.buildsystem.SourceSet;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,83 +19,71 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 class ApplicationPropertiesTests {
 
 	@Test
-	void stringProperty() {
+	void shouldSeePropertyAddedViaMainSourceSet() {
 		ApplicationProperties properties = new ApplicationProperties();
-		properties.add("test", "string");
-		String written = writeProperties(properties);
-		assertThat(written).isEqualToIgnoringNewLines("test=string");
+		properties.file(SourceSet.MAIN).add("test", "value");
+		assertThat(properties.get("test")).isEqualTo("value");
 	}
 
 	@Test
-	void longProperty() {
+	void shouldSeePropertyAddedViaRootInMainSourceSet() {
 		ApplicationProperties properties = new ApplicationProperties();
-		properties.add("test", 1);
-		String written = writeProperties(properties);
-		assertThat(written).isEqualToIgnoringNewLines("test=1");
+		properties.add("test", "value");
+		assertThat(properties.file(SourceSet.MAIN).get("test")).isEqualTo("value");
 	}
 
 	@Test
-	void doubleProperty() {
+	void shouldUseMainSourceSetForProfile() {
 		ApplicationProperties properties = new ApplicationProperties();
-		properties.add("test", 0.1);
-		String written = writeProperties(properties);
-		assertThat(written).isEqualToIgnoringNewLines("test=0.1");
+		assertThat(properties.profile("dev")).isSameAs(properties.file(SourceSet.MAIN, "dev"));
 	}
 
 	@Test
-	void booleanProperty() {
+	void shouldReturnSameFileForSameSourceSetAndProfile() {
 		ApplicationProperties properties = new ApplicationProperties();
-		properties.add("test", false);
-		String written = writeProperties(properties);
-		assertThat(written).isEqualToIgnoringNewLines("test=false");
+		assertThat(properties.file(SourceSet.TEST)).isSameAs(properties.file(SourceSet.TEST));
+		assertThat(properties.file(SourceSet.TEST, "dev")).isSameAs(properties.file(SourceSet.TEST, "dev"));
 	}
 
 	@Test
-	void shouldFailOnExistingProperty() {
+	void shouldKeepFilesIsolated() {
 		ApplicationProperties properties = new ApplicationProperties();
-		properties.add("test", 1);
-		assertThatIllegalStateException().isThrownBy(() -> properties.add("test", 2))
-			.withMessage("Property 'test' already exists");
+		properties.add("test", "main-value");
+		properties.file(SourceSet.TEST).add("test", "test-value");
+		properties.profile("dev").add("test", "dev-value");
+		assertThat(properties.get("test")).isEqualTo("main-value");
+		assertThat(properties.file(SourceSet.TEST).get("test")).isEqualTo("test-value");
+		assertThat(properties.profile("dev").get("test")).isEqualTo("dev-value");
 	}
 
 	@Test
-	void writeYaml() {
+	void shouldAlwaysHaveMainDefaultFile() {
 		ApplicationProperties properties = new ApplicationProperties();
-		properties.add("name", "testapp");
-		properties.add("port", 8080);
-		properties.add("app.version", "1.0");
-		properties.add("db.host", "localhost");
-		properties.add("app.config.debug", true);
-		properties.add("db.connection.timeout", 30);
-		String written = writeYaml(properties);
-		assertThat(written).isEqualToNormalizingNewlines("""
-				app:
-				  config:
-				    debug: true
-				  version: 1.0
-				port: 8080
-				name: testapp
-				db:
-				  host: localhost
-				  connection:
-				    timeout: 30
-				""");
+		assertThat(properties.files(SourceSet.MAIN).keySet()).containsExactly(ProfileName.DEFAULT);
 	}
 
-	private String writeProperties(ApplicationProperties properties) {
-		StringWriter stringWriter = new StringWriter();
-		try (PrintWriter writer = new PrintWriter(stringWriter)) {
-			properties.writeProperties(writer);
-		}
-		return stringWriter.toString();
+	@Test
+	void shouldReturnFilesInAdditionOrder() {
+		ApplicationProperties properties = new ApplicationProperties();
+		properties.profile("dev");
+		properties.profile("prod");
+		assertThat(properties.files(SourceSet.MAIN).keySet()).containsExactly(ProfileName.DEFAULT,
+				new ProfileName("dev"), new ProfileName("prod"));
 	}
 
-	private String writeYaml(ApplicationProperties properties) {
-		StringWriter stringWriter = new StringWriter();
-		try (PrintWriter writer = new PrintWriter(stringWriter)) {
-			properties.writeYaml(writer);
-		}
-		return stringWriter.toString();
+	@Test
+	void shouldRejectProfileEscapingTheResourcesDirectory() {
+		ApplicationProperties properties = new ApplicationProperties();
+		assertThatIllegalStateException().isThrownBy(() -> properties.file(SourceSet.TEST, "../../etc"))
+			.withMessageContaining("must start and end with a letter or digit");
+		assertThatIllegalStateException().isThrownBy(() -> properties.profile("../../etc"))
+			.withMessageContaining("must start and end with a letter or digit");
+	}
+
+	@Test
+	void shouldReturnNoFilesForUnusedSourceSet() {
+		ApplicationProperties properties = new ApplicationProperties();
+		assertThat(properties.files(SourceSet.TEST)).isEmpty();
 	}
 
 }

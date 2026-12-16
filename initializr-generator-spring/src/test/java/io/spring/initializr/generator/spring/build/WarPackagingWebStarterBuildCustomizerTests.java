@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.spring.build;
@@ -19,9 +8,10 @@ package io.spring.initializr.generator.spring.build;
 import java.util.Collections;
 
 import io.spring.initializr.generator.buildsystem.Build;
+import io.spring.initializr.generator.buildsystem.DependencyScope;
+import io.spring.initializr.generator.buildsystem.gradle.GradleBuild;
 import io.spring.initializr.generator.buildsystem.maven.MavenBuild;
 import io.spring.initializr.generator.project.MutableProjectDescription;
-import io.spring.initializr.generator.project.ProjectDescription;
 import io.spring.initializr.generator.test.InitializrMetadataTestBuilder;
 import io.spring.initializr.generator.version.Version;
 import io.spring.initializr.metadata.Dependency;
@@ -42,7 +32,7 @@ class WarPackagingWebStarterBuildCustomizerTests {
 
 	private static final String PLATFORM_VERSION = "1.0.0";
 
-	private ProjectDescription projectDescription;
+	private MutableProjectDescription projectDescription;
 
 	@BeforeEach
 	void setUp() {
@@ -108,9 +98,30 @@ class WarPackagingWebStarterBuildCustomizerTests {
 		new WarPackagingWebStarterBuildCustomizer(metadata, this.projectDescription).customize(build);
 		assertThat(build.dependencies().ids()).containsOnly("web", "tomcat");
 		io.spring.initializr.generator.buildsystem.Dependency webDependency = build.dependencies().get("web");
+		assertThat(webDependency).isNotNull();
 		assertThat(webDependency.getArtifactId()).isEqualTo("mapped-web");
 		io.spring.initializr.generator.buildsystem.Dependency tomcatDependency = build.dependencies().get("tomcat");
+		assertThat(tomcatDependency).isNotNull();
 		assertThat(tomcatDependency.getArtifactId()).isEqualTo("mapped-tomcat");
+	}
+
+	@Test
+	void shouldCustomizeGradleBuildForBoot4() {
+		InitializrMetadata metadata = InitializrMetadataTestBuilder.withDefaults().build();
+		Build build = createGradleBuild(metadata, "4.0.0");
+		new WarPackagingWebStarterBuildCustomizer(metadata, this.projectDescription).customize(build);
+		assertThat(build.dependencies().has("tomcat")).isFalse();
+		io.spring.initializr.generator.buildsystem.Dependency dependency = build.dependencies().get("tomcat-runtime");
+		assertThat(dependency).isNotNull();
+		assertThat(dependency.getGroupId()).isEqualTo("org.springframework.boot");
+		assertThat(dependency.getArtifactId()).isEqualTo("spring-boot-starter-tomcat-runtime");
+		assertThat(dependency.getScope()).isEqualTo(DependencyScope.PROVIDED_RUNTIME);
+	}
+
+	private Build createGradleBuild(InitializrMetadata metadata, String bootVersion) {
+		Version version = Version.parse(bootVersion);
+		this.projectDescription.setPlatformVersion(version);
+		return new GradleBuild(new MetadataBuildItemResolver(metadata, version));
 	}
 
 	private Build createBuild(InitializrMetadata metadata) {

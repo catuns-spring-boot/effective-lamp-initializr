@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.spring.code.kotlin;
@@ -27,6 +16,7 @@ import io.spring.initializr.generator.language.kotlin.KotlinLanguage;
 import io.spring.initializr.generator.packaging.war.WarPackaging;
 import io.spring.initializr.generator.project.MutableProjectDescription;
 import io.spring.initializr.generator.spring.build.BuildProjectGenerationConfiguration;
+import io.spring.initializr.generator.spring.build.gradle.GradleProjectGenerationConfiguration;
 import io.spring.initializr.generator.spring.build.maven.MavenProjectGenerationConfiguration;
 import io.spring.initializr.generator.spring.code.SourceCodeProjectGenerationConfiguration;
 import io.spring.initializr.generator.spring.scm.git.GitProjectGenerationConfiguration;
@@ -56,7 +46,8 @@ class KotlinProjectGenerationConfigurationTests {
 		this.projectTester = new ProjectAssetTester().withIndentingWriterFactory()
 			.withConfiguration(SourceCodeProjectGenerationConfiguration.class,
 					KotlinProjectGenerationConfiguration.class, BuildProjectGenerationConfiguration.class,
-					MavenProjectGenerationConfiguration.class, GitProjectGenerationConfiguration.class)
+					MavenProjectGenerationConfiguration.class, GradleProjectGenerationConfiguration.class,
+					GitProjectGenerationConfiguration.class)
 			.withDirectory(directory)
 			.withBean(InitializrMetadata.class, () -> {
 				io.spring.initializr.metadata.Dependency dependency = io.spring.initializr.metadata.Dependency
@@ -87,6 +78,30 @@ class KotlinProjectGenerationConfigurationTests {
 			.configure(new MutableProjectDescription(),
 					(context) -> assertThat(context.getBean(KotlinProjectSettings.class).getVersion())
 						.isEqualTo("0.9.12"));
+	}
+
+	@Test
+	void kotlinCompilerArgsCustomizersAreAppliedWithMaven() {
+		ProjectStructure project = generateWithCompilerArgsCustomizer(new MutableProjectDescription());
+		assertThat(project).textFile("pom.xml")
+			.contains("<args>", "<arg>-Xjsr305=strict</arg>", "<arg>-Xcustom=2.4.0</arg>", "</args>");
+	}
+
+	@Test
+	void kotlinCompilerArgsCustomizersAreAppliedWithGradle() {
+		MutableProjectDescription description = new MutableProjectDescription();
+		description.setBuildSystem(BuildSystem.forId(GradleBuildSystem.ID));
+		ProjectStructure project = generateWithCompilerArgsCustomizer(description);
+		assertThat(project).textFile("build.gradle")
+			.contains("freeCompilerArgs.addAll '-Xjsr305=strict', '-Xcustom=2.4.0'");
+	}
+
+	private ProjectStructure generateWithCompilerArgsCustomizer(MutableProjectDescription description) {
+		description.setPlatformVersion(Version.parse("4.0.0"));
+		return this.projectTester.withBean(KotlinVersionResolver.class, () -> (projectDescription) -> "2.4.0")
+			.withBean(KotlinCompilerArgsCustomizer.class,
+					() -> (kotlinVersion, compilerArgs) -> compilerArgs.add("-Xcustom=" + kotlinVersion))
+			.generate(description);
 	}
 
 	@Test
@@ -122,12 +137,24 @@ class KotlinProjectGenerationConfigurationTests {
 	}
 
 	@Test
-	void jacksonKotlinModuleShouldBeAddedWhenJsonFacetPresent() {
+	void jackson2KotlinModuleShouldBeAddedWhenJsonFacetPresentBeforeSpringBoot4() {
 		MutableProjectDescription description = new MutableProjectDescription();
+		description.setPlatformVersion(Version.parse("3.5.2"));
 		description.addDependency("foo", Dependency.withCoordinates("com.example", "foo"));
 		ProjectStructure project = this.projectTester.generate(description);
 		assertThat(project).textFile("pom.xml")
 			.contains("        <dependency>", "            <groupId>com.fasterxml.jackson.module</groupId>",
+					"            <artifactId>jackson-module-kotlin</artifactId>", "        </dependency>");
+	}
+
+	@Test
+	void jackson3KotlinModuleShouldBeAddedWhenJsonFacetPresentStartingAtSpringBoot4() {
+		MutableProjectDescription description = new MutableProjectDescription();
+		description.setPlatformVersion(Version.parse("4.0.0"));
+		description.addDependency("foo", Dependency.withCoordinates("com.example", "foo"));
+		ProjectStructure project = this.projectTester.generate(description);
+		assertThat(project).textFile("pom.xml")
+			.contains("        <dependency>", "            <groupId>tools.jackson.module</groupId>",
 					"            <artifactId>jackson-module-kotlin</artifactId>", "        </dependency>");
 	}
 

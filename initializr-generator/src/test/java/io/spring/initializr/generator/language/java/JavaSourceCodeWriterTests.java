@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.language.java;
@@ -29,6 +18,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 import io.spring.initializr.generator.io.IndentingWriterFactory;
+import io.spring.initializr.generator.language.Annotation.AttributeKind;
 import io.spring.initializr.generator.language.Annotation.Builder;
 import io.spring.initializr.generator.language.ClassName;
 import io.spring.initializr.generator.language.CodeBlock;
@@ -55,17 +45,20 @@ class JavaSourceCodeWriterTests {
 	private static final Language LANGUAGE = new JavaLanguage();
 
 	@TempDir
+	@SuppressWarnings("NullAway.Init")
 	Path directory;
 
 	private final JavaSourceCodeWriter writer = new JavaSourceCodeWriter(IndentingWriterFactory.withDefaultSettings());
 
 	@Test
+	@SuppressWarnings("NullAway") // Test null checks
 	void nullPackageInvalidCompilationUnit() {
 		JavaSourceCode sourceCode = new JavaSourceCode();
 		assertThatIllegalArgumentException().isThrownBy(() -> sourceCode.createCompilationUnit(null, "Test"));
 	}
 
 	@Test
+	@SuppressWarnings("NullAway") // Test null checks
 	void nullNameInvalidCompilationUnit() {
 		JavaSourceCode sourceCode = new JavaSourceCode();
 		assertThatIllegalArgumentException().isThrownBy(() -> sourceCode.createCompilationUnit("com.example", null));
@@ -171,6 +164,80 @@ class JavaSourceCodeWriterTests {
 		List<String> lines = writeSingleType(sourceCode, "com/example/Test.java");
 		assertThat(lines).containsExactly("package com.example;", "", "import com.another.One;", "", "class Test {", "",
 				"    public One testString;", "", "}");
+	}
+
+	@Test
+	void fieldImportWithGenerics() throws IOException {
+		JavaSourceCode sourceCode = new JavaSourceCode();
+		JavaCompilationUnit compilationUnit = sourceCode.createCompilationUnit("com.example", "Test");
+		JavaTypeDeclaration test = compilationUnit.createTypeDeclaration("Test");
+		test.addFieldDeclaration(JavaFieldDeclaration.field("testString")
+			.modifiers(Modifier.PUBLIC)
+			.returning("com.another.One<String>"));
+		String content = writeSingleTypeAsString(sourceCode, "com/example/Test.java");
+		assertThat(content).isEqualToIgnoringWhitespace("""
+				package com.example;
+
+				import com.another.One;
+
+				class Test {
+
+				    public One<String> testString;
+
+				}
+				""");
+	}
+
+	@Test
+	void methodParameterWithGenerics() throws IOException {
+		JavaSourceCode sourceCode = new JavaSourceCode();
+		JavaCompilationUnit compilationUnit = sourceCode.createCompilationUnit("com.example", "Test");
+		JavaTypeDeclaration test = compilationUnit.createTypeDeclaration("Test");
+		test.addMethodDeclaration(JavaMethodDeclaration.method("trim")
+			.returning("java.lang.String")
+			.modifiers(Modifier.PUBLIC)
+			.parameters(Parameter.of("value", "com.another.One<String>"))
+			.body(CodeBlock.ofStatement("return value.trim()")));
+		String content = writeSingleTypeAsString(sourceCode, "com/example/Test.java");
+		assertThat(content).isEqualToIgnoringWhitespace("""
+				package com.example;
+
+				import com.another.One;
+
+				class Test {
+
+				    public String trim(One<String> value) {
+				        return value.trim();
+				    }
+
+				}
+				""");
+	}
+
+	@Test
+	void methodReturningGenerics() throws IOException {
+		JavaSourceCode sourceCode = new JavaSourceCode();
+		JavaCompilationUnit compilationUnit = sourceCode.createCompilationUnit("com.example", "Test");
+		JavaTypeDeclaration test = compilationUnit.createTypeDeclaration("Test");
+		test.addMethodDeclaration(JavaMethodDeclaration.method("trim")
+			.returning("com.another.One<String>")
+			.modifiers(Modifier.PUBLIC)
+			.parameters(Parameter.of("value", String.class))
+			.body(CodeBlock.ofStatement("return null")));
+		String content = writeSingleTypeAsString(sourceCode, "com/example/Test.java");
+		assertThat(content).isEqualToIgnoringWhitespace("""
+				package com.example;
+
+				import com.another.One;
+
+				class Test {
+
+				    public One<String> trim(String value) {
+				        return null;
+				    }
+
+				}
+				""");
 	}
 
 	@Test
@@ -284,6 +351,15 @@ class JavaSourceCodeWriterTests {
 				"@TestApplication(target = { One.class, Two.class })", "class Test {", "", "}");
 	}
 
+	@Test
+	void annotationWithSingleValueArrayAttribute() throws IOException {
+		List<String> lines = writeClassAnnotation("org.springframework.test.TestApplication",
+				(builder) -> builder.set("include", AttributeKind.ARRAY, "a"));
+		assertThat(lines).containsExactly("package com.example;", "",
+				"import org.springframework.test.TestApplication;", "", "@TestApplication(include = \"a\")",
+				"class Test {", "", "}");
+	}
+
 	private List<String> writeClassAnnotation(String annotationClassName, Consumer<Builder> annotation)
 			throws IOException {
 		JavaSourceCode sourceCode = new JavaSourceCode();
@@ -375,6 +451,11 @@ class JavaSourceCodeWriterTests {
 			String[] lines = StreamUtils.copyToString(stream, StandardCharsets.UTF_8).split("\\r?\\n");
 			return Arrays.asList(lines);
 		}
+	}
+
+	private String writeSingleTypeAsString(JavaSourceCode sourceCode, String location) throws IOException {
+		Path source = writeSourceCode(sourceCode).resolve(location);
+		return Files.readString(source, StandardCharsets.UTF_8);
 	}
 
 	private Path writeSourceCode(JavaSourceCode sourceCode) throws IOException {

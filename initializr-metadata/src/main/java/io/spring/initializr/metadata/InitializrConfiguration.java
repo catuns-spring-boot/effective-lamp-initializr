@@ -1,22 +1,13 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.metadata;
 
 import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -32,8 +23,12 @@ import io.spring.initializr.generator.version.Version;
 import io.spring.initializr.generator.version.Version.Format;
 import io.spring.initializr.generator.version.VersionParser;
 import io.spring.initializr.generator.version.VersionRange;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.boot.context.properties.NestedConfigurationProperty;
+import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 
 /**
@@ -55,10 +50,18 @@ public class InitializrConfiguration {
 		return this.env;
 	}
 
+	/**
+	 * Validate this configuration.
+	 * @throws InvalidInitializrMetadataException if the configuration is invalid
+	 */
 	public void validate() {
 		this.env.validate();
 	}
 
+	/**
+	 * Merge the given configuration into this one.
+	 * @param other the configuration to merge
+	 */
 	public void merge(InitializrConfiguration other) {
 		this.env.merge(other.env);
 	}
@@ -75,7 +78,7 @@ public class InitializrConfiguration {
 	 * @see Env#getFallbackApplicationName()
 	 * @see Env#getInvalidApplicationNames()
 	 */
-	public String generateApplicationName(String name) {
+	public String generateApplicationName(@Nullable String name) {
 		if (!StringUtils.hasText(name)) {
 			return this.env.fallbackApplicationName;
 		}
@@ -86,12 +89,16 @@ public class InitializrConfiguration {
 			result = result + "Application";
 		}
 		String candidate = StringUtils.capitalize(result);
-		if (hasInvalidChar(candidate) || this.env.invalidApplicationNames.contains(candidate)) {
-			return this.env.fallbackApplicationName;
-		}
-		else {
-			return candidate;
-		}
+		return (isValidApplicationName(candidate)) ? candidate : this.env.fallbackApplicationName;
+	}
+
+	/**
+	 * Checks whether the given name is a valid application name.
+	 * @param name the name to check
+	 * @return whether the name is a valid application name
+	 */
+	public boolean isValidApplicationName(String name) {
+		return !hasInvalidChar(name) && !this.env.invalidApplicationNames.contains(name);
 	}
 
 	/**
@@ -107,7 +114,8 @@ public class InitializrConfiguration {
 	 * @return the cleaned package name
 	 * @see Env#getInvalidPackageNames()
 	 */
-	public String cleanPackageName(String packageName, Language language, String defaultPackageName) {
+	public String cleanPackageName(@Nullable String packageName, @Nullable Language language,
+			String defaultPackageName) {
 		if (!StringUtils.hasText(packageName)) {
 			return defaultPackageName;
 		}
@@ -126,8 +134,8 @@ public class InitializrConfiguration {
 		return candidate;
 	}
 
-	private boolean supportsEscapingKeywordsInPackage(Language language) {
-		return (language != null) ? language.supportsEscapingKeywordsInPackage() : false;
+	private boolean supportsEscapingKeywordsInPackage(@Nullable Language language) {
+		return language != null && language.supportsEscapingKeywordsInPackage();
 	}
 
 	static String cleanPackageName(String packageName) {
@@ -169,7 +177,7 @@ public class InitializrConfiguration {
 		return false;
 	}
 
-	private static boolean hasReservedKeyword(Language language, String packageName) {
+	private static boolean hasReservedKeyword(@Nullable Language language, String packageName) {
 		if (language == null) {
 			return false;
 		}
@@ -180,6 +188,10 @@ public class InitializrConfiguration {
 	 * Defines additional environment settings.
 	 */
 	public static class Env {
+
+		private static final Log logger = LogFactory.getLog(Env.class);
+
+		private static final List<String> SERVICE_URL_SCHEMES = List.of("http", "https");
 
 		/**
 		 * The url of the repository servicing distribution bundle.
@@ -195,7 +207,7 @@ public class InitializrConfiguration {
 		 * Tracking code for Google Analytics. Only enabled if a value is explicitly
 		 * provided.
 		 */
-		private String googleAnalyticsTrackingCode;
+		private @Nullable String googleAnalyticsTrackingCode;
 
 		/**
 		 * The application name to use if none could be generated.
@@ -216,10 +228,17 @@ public class InitializrConfiguration {
 		private List<String> invalidPackageNames = new ArrayList<>(Collections.singletonList("org.springframework"));
 
 		/**
-		 * Force SSL support. When enabled, any access using http generate https links and
-		 * browsers are redirected to https for html content.
+		 * Force SSL support. When enabled, any access using http generate https links.
+		 * Ignored if "serviceUrl" is set.
 		 */
 		private boolean forceSsl;
+
+		/**
+		 * The base URL of the service used to generate links, including the context path
+		 * if any. For example "https://start.spring.io". If not set, the URL is derived
+		 * from the current request.
+		 */
+		private @Nullable String serviceUrl;
 
 		/**
 		 * The "BillOfMaterials" that are referenced in this instance, identified by an
@@ -277,7 +296,7 @@ public class InitializrConfiguration {
 			this.springBootMetadataUrl = springBootMetadataUrl;
 		}
 
-		public String getGoogleAnalyticsTrackingCode() {
+		public @Nullable String getGoogleAnalyticsTrackingCode() {
 			return this.googleAnalyticsTrackingCode;
 		}
 
@@ -317,6 +336,21 @@ public class InitializrConfiguration {
 			this.forceSsl = forceSsl;
 		}
 
+		public @Nullable String getServiceUrl() {
+			return this.serviceUrl;
+		}
+
+		/**
+		 * Set the base URL of the service. Removes a trailing {@code /} if present.
+		 * @param serviceUrl the base URL of the service
+		 */
+		public void setServiceUrl(@Nullable String serviceUrl) {
+			if (serviceUrl != null && serviceUrl.endsWith("/")) {
+				serviceUrl = serviceUrl.substring(0, serviceUrl.length() - 1);
+			}
+			this.serviceUrl = serviceUrl;
+		}
+
 		public String getArtifactRepository() {
 			return this.artifactRepository;
 		}
@@ -345,6 +379,10 @@ public class InitializrConfiguration {
 			return this.platform;
 		}
 
+		/**
+		 * Set the artifact repository. Appends a trailing {@code /} if missing.
+		 * @param artifactRepository the URL of the artifact repository
+		 */
 		public void setArtifactRepository(String artifactRepository) {
 			if (!artifactRepository.endsWith("/")) {
 				artifactRepository = artifactRepository + "/";
@@ -352,19 +390,57 @@ public class InitializrConfiguration {
 			this.artifactRepository = artifactRepository;
 		}
 
+		/**
+		 * Validate this instance.
+		 * @throws InvalidInitializrMetadataException if the environment is invalid
+		 */
 		public void validate() {
 			this.maven.parent.validate();
 			this.boms.forEach((k, v) -> v.validate());
 			this.kotlin.validate();
+			validateServiceUrl();
 			updateCompatibilityRange(VersionParser.DEFAULT);
 		}
 
+		private void validateServiceUrl() {
+			if (this.serviceUrl == null) {
+				return;
+			}
+			URI uri = parseServiceUrl(this.serviceUrl);
+			boolean validScheme = uri.getScheme() != null && SERVICE_URL_SCHEMES.contains(uri.getScheme());
+			if (!validScheme || !StringUtils.hasText(uri.getHost()) || uri.getRawQuery() != null
+					|| uri.getRawFragment() != null) {
+				throw new InvalidInitializrMetadataException("Invalid service URL '" + this.serviceUrl
+						+ "': must be an absolute http or https URL without query or fragment");
+			}
+			if (this.forceSsl) {
+				logger.warn("forceSsl is ignored as serviceUrl is set");
+			}
+		}
+
+		private static URI parseServiceUrl(String serviceUrl) {
+			try {
+				return new URI(serviceUrl);
+			}
+			catch (URISyntaxException ex) {
+				throw new InvalidInitializrMetadataException("Invalid service URL '" + serviceUrl + "'", ex);
+			}
+		}
+
+		/**
+		 * Parse the compatibility ranges of the boms, Kotlin and platform.
+		 * @param versionParser the version parser to use
+		 */
 		public void updateCompatibilityRange(VersionParser versionParser) {
 			this.getBoms().values().forEach((it) -> it.updateCompatibilityRange(versionParser));
 			this.getKotlin().updateCompatibilityRange(versionParser);
 			this.getPlatform().updateCompatibilityRange(versionParser);
 		}
 
+		/**
+		 * Merge the given environment into this one.
+		 * @param other the environment to merge
+		 */
 		public void merge(Env other) {
 			this.artifactRepository = other.artifactRepository;
 			this.springBootMetadataUrl = other.springBootMetadataUrl;
@@ -372,6 +448,7 @@ public class InitializrConfiguration {
 			this.fallbackApplicationName = other.fallbackApplicationName;
 			this.invalidApplicationNames = other.invalidApplicationNames;
 			this.forceSsl = other.forceSsl;
+			this.serviceUrl = other.serviceUrl;
 			this.gradle.merge(other.gradle);
 			this.kotlin.merge(other.kotlin);
 			this.maven.merge(other.maven);
@@ -412,7 +489,7 @@ public class InitializrConfiguration {
 			/**
 			 * Default kotlin version.
 			 */
-			private String defaultVersion;
+			private @Nullable String defaultVersion;
 
 			/**
 			 * Kotlin version mappings.
@@ -426,7 +503,8 @@ public class InitializrConfiguration {
 			 */
 			public String resolveKotlinVersion(Version bootVersion) {
 				for (Mapping mapping : this.mappings) {
-					if (mapping.range.match(bootVersion)) {
+					if (mapping.range != null && mapping.range.match(bootVersion)) {
+						Assert.state(mapping.version != null, "'mapping.version' must not be null");
 						return mapping.version;
 					}
 				}
@@ -437,7 +515,7 @@ public class InitializrConfiguration {
 				return this.defaultVersion;
 			}
 
-			public String getDefaultVersion() {
+			public @Nullable String getDefaultVersion() {
 				return this.defaultVersion;
 			}
 
@@ -449,6 +527,10 @@ public class InitializrConfiguration {
 				return this.mappings;
 			}
 
+			/**
+			 * Validate this instance.
+			 * @throws InvalidInitializrMetadataException if a mapping is invalid
+			 */
 			public void validate() {
 				this.mappings.forEach((m) -> {
 					if (m.compatibilityRange == null) {
@@ -463,9 +545,16 @@ public class InitializrConfiguration {
 				updateCompatibilityRange(VersionParser.DEFAULT);
 			}
 
+			/**
+			 * Parse the compatibility range of each mapping.
+			 * @param versionParser the version parser to use
+			 * @throws InvalidInitializrMetadataException if a compatibility range is
+			 * invalid
+			 */
 			public void updateCompatibilityRange(VersionParser versionParser) {
 				this.mappings.forEach((it) -> {
 					try {
+						Assert.state(it.compatibilityRange != null, "'it.compatibilityRange' must not be null");
 						it.range = versionParser.parseRange(it.compatibilityRange);
 					}
 					catch (InvalidVersionException ex) {
@@ -489,25 +578,25 @@ public class InitializrConfiguration {
 				/**
 				 * The compatibility range of this mapping.
 				 */
-				private String compatibilityRange;
+				private @Nullable String compatibilityRange;
 
 				/**
 				 * The kotlin version for this mapping.
 				 */
-				private String version;
+				private @Nullable String version;
 
 				@JsonIgnore
-				private VersionRange range;
+				private @Nullable VersionRange range;
 
-				public String getCompatibilityRange() {
+				public @Nullable String getCompatibilityRange() {
 					return this.compatibilityRange;
 				}
 
-				public void setCompatibilityRange(String compatibilityRange) {
+				public void setCompatibilityRange(@Nullable String compatibilityRange) {
 					this.compatibilityRange = compatibilityRange;
 				}
 
-				public String getVersion() {
+				public @Nullable String getVersion() {
 					return this.version;
 				}
 
@@ -575,22 +664,22 @@ public class InitializrConfiguration {
 				/**
 				 * Parent pom groupId.
 				 */
-				private String groupId;
+				private @Nullable String groupId;
 
 				/**
 				 * Parent pom artifactId.
 				 */
-				private String artifactId;
+				private @Nullable String artifactId;
 
 				/**
 				 * Parent pom version.
 				 */
-				private String version;
+				private @Nullable String version;
 
 				/**
 				 * Parent relative path.
 				 */
-				private String relativePath = "";
+				private @Nullable String relativePath = "";
 
 				/**
 				 * Add the "spring-boot-dependencies" BOM to the project.
@@ -607,23 +696,23 @@ public class InitializrConfiguration {
 				public ParentPom() {
 				}
 
-				public String getGroupId() {
+				public @Nullable String getGroupId() {
 					return this.groupId;
 				}
 
-				public void setGroupId(String groupId) {
+				public void setGroupId(@Nullable String groupId) {
 					this.groupId = groupId;
 				}
 
-				public String getArtifactId() {
+				public @Nullable String getArtifactId() {
 					return this.artifactId;
 				}
 
-				public void setArtifactId(String artifactId) {
+				public void setArtifactId(@Nullable String artifactId) {
 					this.artifactId = artifactId;
 				}
 
-				public String getVersion() {
+				public @Nullable String getVersion() {
 					return this.version;
 				}
 
@@ -631,11 +720,11 @@ public class InitializrConfiguration {
 					this.version = version;
 				}
 
-				public String getRelativePath() {
+				public @Nullable String getRelativePath() {
 					return this.relativePath;
 				}
 
-				public void setRelativePath(String relativePath) {
+				public void setRelativePath(@Nullable String relativePath) {
 					this.relativePath = relativePath;
 				}
 
@@ -647,6 +736,11 @@ public class InitializrConfiguration {
 					this.includeSpringBootBom = includeSpringBootBom;
 				}
 
+				/**
+				 * Validate this instance.
+				 * @throws InvalidInitializrMetadataException if the coordinates are
+				 * incomplete
+				 */
 				public void validate() {
 					if (!((!StringUtils.hasText(this.groupId) && !StringUtils.hasText(this.artifactId)
 							&& !StringUtils.hasText(this.version))
@@ -673,27 +767,31 @@ public class InitializrConfiguration {
 		 * project generation with a platform version that does not match this range is
 		 * not supported.
 		 */
-		private String compatibilityRange;
+		private @Nullable String compatibilityRange;
 
 		@JsonIgnore
-		private VersionRange range;
+		private @Nullable VersionRange range;
 
 		/**
 		 * Compatibility range of platform versions using the first version format.
 		 */
-		private String v1FormatCompatibilityRange;
+		private @Nullable String v1FormatCompatibilityRange;
 
 		@JsonIgnore
-		private VersionRange v1FormatRange;
+		private @Nullable VersionRange v1FormatRange;
 
 		/**
 		 * Compatibility range of platform versions using the second version format.
 		 */
-		private String v2FormatCompatibilityRange;
+		private @Nullable String v2FormatCompatibilityRange;
 
 		@JsonIgnore
-		private VersionRange v2FormatRange;
+		private @Nullable VersionRange v2FormatRange;
 
+		/**
+		 * Parse the compatibility ranges.
+		 * @param versionParser the version parser to use
+		 */
 		public void updateCompatibilityRange(VersionParser versionParser) {
 			this.range = (this.compatibilityRange != null) ? versionParser.parseRange(this.compatibilityRange) : null;
 			this.v1FormatRange = (this.v1FormatCompatibilityRange != null)
@@ -721,8 +819,13 @@ public class InitializrConfiguration {
 			return (this.range == null || this.range.match(platformVersion));
 		}
 
-		public String determineCompatibilityRangeRequirement() {
-			return this.range.toString();
+		/**
+		 * Return the requirement of the compatibility range, for example
+		 * {@code >=3.0.0 and <3.1.0}.
+		 * @return the requirement, or {@code null} if no range is set
+		 */
+		public @Nullable String determineCompatibilityRangeRequirement() {
+			return (this.range != null) ? this.range.toString() : null;
 		}
 
 		/**
@@ -745,23 +848,23 @@ public class InitializrConfiguration {
 			return version.getFormat();
 		}
 
-		public String getCompatibilityRange() {
+		public @Nullable String getCompatibilityRange() {
 			return this.compatibilityRange;
 		}
 
-		public void setCompatibilityRange(String compatibilityRange) {
+		public void setCompatibilityRange(@Nullable String compatibilityRange) {
 			this.compatibilityRange = compatibilityRange;
 		}
 
-		public String getV1FormatCompatibilityRange() {
+		public @Nullable String getV1FormatCompatibilityRange() {
 			return this.v1FormatCompatibilityRange;
 		}
 
-		public void setV1FormatCompatibilityRange(String v1FormatCompatibilityRange) {
+		public void setV1FormatCompatibilityRange(@Nullable String v1FormatCompatibilityRange) {
 			this.v1FormatCompatibilityRange = v1FormatCompatibilityRange;
 		}
 
-		public String getV2FormatCompatibilityRange() {
+		public @Nullable String getV2FormatCompatibilityRange() {
 			return this.v2FormatCompatibilityRange;
 		}
 

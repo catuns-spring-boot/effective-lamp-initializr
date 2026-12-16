@@ -1,23 +1,14 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.metadata;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * An {@link ServiceCapabilityType#ACTION action} capability.
@@ -43,7 +34,10 @@ public class TypeCapability extends ServiceCapability<List<Type>> implements Def
 	 * @param id the ID to find
 	 * @return the Type or {@code null}
 	 */
-	public Type get(String id) {
+	public @Nullable Type get(@Nullable String id) {
+		if (id == null) {
+			return null;
+		}
 		return this.content.stream().filter((it) -> id.equals(it.getId())).findFirst().orElse(null);
 	}
 
@@ -51,14 +45,18 @@ public class TypeCapability extends ServiceCapability<List<Type>> implements Def
 	 * Return the default {@link Type}.
 	 */
 	@Override
-	public Type getDefault() {
+	public @Nullable Type getDefault() {
 		return this.content.stream().filter(DefaultMetadataElement::isDefault).findFirst().orElse(null);
 	}
 
 	@Override
-	public void merge(List<Type> otherContent) {
+	public void merge(@Nullable List<Type> otherContent) {
+		if (otherContent == null) {
+			return;
+		}
 		otherContent.forEach((it) -> {
-			if (get(it.getId()) == null) {
+			String id = it.getId();
+			if (id != null && get(id) == null) {
 				this.content.add(it);
 			}
 		});

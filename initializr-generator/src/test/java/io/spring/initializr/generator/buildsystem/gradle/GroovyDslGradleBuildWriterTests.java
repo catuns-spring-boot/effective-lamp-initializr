@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.buildsystem.gradle;
@@ -108,6 +97,14 @@ class GroovyDslGradleBuildWriterTests extends GradleBuildWriterTests {
 				plugins {
 					id 'org.springframework.boot' version '2.1.0.RELEASE'
 				}""");
+	}
+
+	@Test
+	void gradleBuildWithPluginVersionContainingQuoteAndNewLineIsEscaped() {
+		GradleBuild build = new GradleBuild();
+		build.plugins().add("org.springframework.boot", (plugin) -> plugin.setVersion("3.5.0-x'\n}\nexec {}\n//"));
+		assertThat(write(build).lines())
+			.contains("\tid 'org.springframework.boot' version '3.5.0-x\\'\\n}\\nexec {}\\n//'");
 	}
 
 	@Test
@@ -361,6 +358,49 @@ class GroovyDslGradleBuildWriterTests extends GradleBuildWriterTests {
 	}
 
 	@Test
+	void gradleBuildWithAnnotationProcessorPlaceConfigurationProcessorLast() {
+		GradleBuild build = new GradleBuild();
+		build.dependencies()
+			.add("configuration-processor",
+					Dependency.withCoordinates("org.springframework.boot", "spring-boot-configuration-processor")
+						.scope(DependencyScope.ANNOTATION_PROCESSOR));
+		build.dependencies()
+			.add("lombok", Dependency.withCoordinates("org.projectlombok", "lombok")
+				.scope(DependencyScope.ANNOTATION_PROCESSOR));
+		String result = write(build);
+		assertThat(result).containsSubsequence("annotationProcessor 'org.projectlombok:lombok'",
+				"annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'");
+		assertThat(result)
+			.containsOnlyOnce("annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'");
+	}
+
+	@Test
+	void gradleBuildAnnotationProcessorOrderIgnoredWhenScopeDiffers() {
+		GradleBuild build = new GradleBuild();
+		build.dependencies()
+			.add("configuration-processor",
+					Dependency.withCoordinates("org.springframework.boot", "spring-boot-configuration-processor")
+						.scope(DependencyScope.COMPILE_ONLY));
+		build.dependencies()
+			.add("lombok", Dependency.withCoordinates("org.projectlombok", "lombok")
+				.scope(DependencyScope.ANNOTATION_PROCESSOR));
+		assertThat(write(build))
+			.doesNotContain("annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'");
+	}
+
+	@Test
+	void gradleBuildWithTestAnnotationProcessorDependency() {
+		GradleBuild build = new GradleBuild();
+		build.dependencies()
+			.add("test-annotation-processor", "org.springframework.boot", "spring-boot-configuration-processor",
+					DependencyScope.TEST_ANNOTATION_PROCESSOR);
+		assertThat(write(build)).contains("""
+				dependencies {
+					testAnnotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
+				}""");
+	}
+
+	@Test
 	void gradleBuildWithCompileDependency() {
 		GradleBuild build = new GradleBuild();
 		build.dependencies().add("root", "org.springframework.boot", "spring-boot-starter", DependencyScope.COMPILE);
@@ -413,6 +453,17 @@ class GroovyDslGradleBuildWriterTests extends GradleBuildWriterTests {
 		assertThat(write(build)).contains("""
 				dependencies {
 					testImplementation 'org.springframework.boot:spring-boot-starter-test'
+				}""");
+	}
+
+	@Test
+	void gradleBuildWithTestCompileOnlyDependency() {
+		GradleBuild build = new GradleBuild();
+		build.dependencies()
+			.add("test", "org.springframework.boot", "spring-boot-starter-test", DependencyScope.TEST_COMPILE_ONLY);
+		assertThat(write(build)).contains("""
+				dependencies {
+					testCompileOnly 'org.springframework.boot:spring-boot-starter-test'
 				}""");
 	}
 
@@ -617,6 +668,28 @@ class GroovyDslGradleBuildWriterTests extends GradleBuildWriterTests {
 		build.settings().description("Demo for test");
 		String written = write(build);
 		assertThat(written).contains("description = 'Demo for test'");
+	}
+
+	@Test
+	void gradleBuildWithVersionContainingQuoteAndNewLineIsEscaped() {
+		GradleBuild build = new GradleBuild();
+		build.settings().version("0.1'\nexec {}\n//");
+		assertThat(write(build).lines()).contains("version = '0.1\\'\\nexec {}\\n//'");
+	}
+
+	@Test
+	void gradleBuildWithDescriptionContainingBackslashAndCarriageReturnIsEscaped() {
+		GradleBuild build = new GradleBuild();
+		build.settings().description("a\\'\rb");
+		assertThat(write(build).lines()).contains("description = 'a\\\\\\'\\rb'");
+	}
+
+	@Test
+	void gradleBuildWithEmptyDescription() {
+		GradleBuild build = new GradleBuild();
+		build.settings().description("");
+		String written = write(build);
+		assertThat(written).doesNotContain("description");
 	}
 
 	protected String write(GradleBuild build) {

@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.buildsystem.gradle;
@@ -21,11 +10,14 @@ import io.spring.initializr.generator.buildsystem.MavenRepository;
 import io.spring.initializr.generator.buildsystem.gradle.GradleBuildSettings.PluginMapping;
 import io.spring.initializr.generator.io.IndentingWriter;
 
+import org.springframework.util.Assert;
+
 /**
  * {@link GradleBuild} settings writer abstraction.
  *
  * @author Andy Wilkinson
  * @author Jean-Baptiste Nizet
+ * @author Moritz Halbritter
  * @see GroovyDslGradleSettingsWriter
  * @see KotlinDslGradleSettingsWriter
  */
@@ -39,7 +31,10 @@ public abstract class GradleSettingsWriter {
 	 */
 	public final void writeTo(IndentingWriter writer, GradleBuild build) {
 		writePluginManagement(writer, build);
-		writer.println("rootProject.name = " + wrapWithQuotes(build.getSettings().getArtifact()));
+		String artifact = build.getSettings().getArtifact();
+		if (artifact != null) {
+			writer.println("rootProject.name = " + wrapWithQuotes(escape(artifact)));
+		}
 	}
 
 	private void writePluginManagement(IndentingWriter writer, GradleBuild build) {
@@ -84,7 +79,8 @@ public abstract class GradleSettingsWriter {
 	private void writePluginMapping(IndentingWriter writer, PluginMapping pluginMapping) {
 		writer.println("if (requested.id.id == " + wrapWithQuotes(pluginMapping.getId()) + ") {");
 		Dependency dependency = pluginMapping.getDependency();
-		String module = String.format("%s:%s:%s", dependency.getGroupId(), dependency.getArtifactId(),
+		Assert.state(dependency.getVersion() != null, "'dependency.getVersion()' must not be null");
+		String module = "%s:%s:%s".formatted(dependency.getGroupId(), dependency.getArtifactId(),
 				dependency.getVersion().getValue());
 		writer.indented(() -> writer.println("useModule(" + wrapWithQuotes(module) + ")"));
 		writer.println("}");
@@ -97,8 +93,25 @@ public abstract class GradleSettingsWriter {
 		return "maven { " + urlAssignment(repository.getUrl()) + " }";
 	}
 
+	/**
+	 * Wrap the given value with quotes.
+	 * @param value the value
+	 * @return the quoted value
+	 */
 	protected abstract String wrapWithQuotes(String value);
 
+	/**
+	 * Escape the given user-supplied value so that it can be safely wrapped with quotes.
+	 * @param value the value
+	 * @return the escaped value
+	 */
+	protected abstract String escape(String value);
+
+	/**
+	 * Return the assignment of the given repository URL.
+	 * @param url the URL
+	 * @return the URL assignment
+	 */
 	protected abstract String urlAssignment(String url);
 
 }

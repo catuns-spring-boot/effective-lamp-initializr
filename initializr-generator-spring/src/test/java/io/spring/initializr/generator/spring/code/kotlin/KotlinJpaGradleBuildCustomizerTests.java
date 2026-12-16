@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.spring.code.kotlin;
@@ -78,6 +67,25 @@ class KotlinJpaGradleBuildCustomizerTests {
 	}
 
 	@Test
+	void customizeWhenJpaFacetPresentAndKotlinProvidesJpaPresetShouldNotCustomizeAllOpen() {
+		Dependency dependency = Dependency.withId("foo");
+		dependency.setFacets(Collections.singletonList("jpa"));
+		GradleBuild build = getCustomizedBuild(dependency, "2.3.20");
+		assertThat(build.plugins().values()).singleElement()
+			.satisfies((plugin) -> assertThat(plugin.getId()).isEqualTo("org.jetbrains.kotlin.plugin.jpa"));
+		assertThat(build.extensions().values()).isEmpty();
+	}
+
+	@Test
+	void customizeWhenJpaFacetPresentAndKotlinPreReleaseOfJpaPresetShouldCustomizeAllOpen() {
+		Dependency dependency = Dependency.withId("foo");
+		dependency.setFacets(Collections.singletonList("jpa"));
+		GradleBuild build = getCustomizedBuild(dependency, "2.3.20-RC");
+		assertThat(build.extensions().values()).singleElement()
+			.satisfies((extension) -> assertThat(extension.getName()).isEqualTo("allOpen"));
+	}
+
+	@Test
 	void customizeWhenJpaFacetAbsentShouldNotCustomizeAllOpen() {
 		Dependency dependency = Dependency.withId("foo");
 		GradleBuild build = getCustomizedBuild(dependency);
@@ -88,10 +96,14 @@ class KotlinJpaGradleBuildCustomizerTests {
 	}
 
 	private GradleBuild getCustomizedBuild(Dependency dependency) {
+		return getCustomizedBuild(dependency, "1.2.70");
+	}
+
+	private GradleBuild getCustomizedBuild(Dependency dependency, String kotlinVersion) {
 		InitializrMetadata metadata = InitializrMetadataTestBuilder.withDefaults()
 			.addDependencyGroup("test", dependency)
 			.build();
-		SimpleKotlinProjectSettings settings = new SimpleKotlinProjectSettings("1.2.70");
+		SimpleKotlinProjectSettings settings = new SimpleKotlinProjectSettings(kotlinVersion);
 		MutableProjectDescription projectDescription = new MutableProjectDescription();
 		projectDescription.setPlatformVersion(Version.parse("1.0.0"));
 		KotlinJpaGradleBuildCustomizer customizer = new KotlinJpaGradleBuildCustomizer(metadata, settings,

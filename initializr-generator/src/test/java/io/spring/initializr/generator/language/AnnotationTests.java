@@ -1,27 +1,18 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.language;
 
 import java.io.StringWriter;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.stream.Stream;
 
 import io.spring.initializr.generator.io.IndentingWriter;
 import io.spring.initializr.generator.io.SimpleIndentStrategy;
+import io.spring.initializr.generator.language.Annotation.AttributeKind;
 import io.spring.initializr.generator.language.CodeBlock.FormattingOptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -40,6 +31,25 @@ import static org.mockito.Mockito.verify;
  * @author Stephane Nicoll
  */
 class AnnotationTests {
+
+	private static final FormattingOptions BRACKET_FORMATTING_OPTIONS = new FormattingOptions() {
+
+		@Override
+		public String statementSeparator() {
+			return "";
+		}
+
+		@Override
+		public CodeBlock arrayOf(CodeBlock... values) {
+			return CodeBlock.of("[$L]", CodeBlock.join(Arrays.asList(values), ", "));
+		}
+
+		@Override
+		public CodeBlock classReference(ClassName className) {
+			return CodeBlock.of("$T::class", className);
+		}
+
+	};
 
 	@Test
 	void annotationWithInvalidParameterValue() {
@@ -125,6 +135,15 @@ class AnnotationTests {
 	}
 
 	@Test
+	void annotationWithEnumConstantWithClassBody() {
+		Annotation test = Annotation.of(ClassName.of("com.example.Test"))
+			.set("test", SpecializedEnum.SPECIALIZED)
+			.build();
+		assertThat(write(test)).isEqualTo("@Test(test = SpecializedEnum.SPECIALIZED)");
+		assertThat(test.getImports()).containsOnly("com.example.Test", SpecializedEnum.class.getName());
+	}
+
+	@Test
 	void annotationWithEnumCodeBlock() {
 		Annotation test = Annotation.of(ClassName.of("com.example.Test"))
 			.set("test", CodeBlock.of("$T.CENTURIES", ChronoUnit.class))
@@ -139,6 +158,17 @@ class AnnotationTests {
 		Annotation test = Annotation.of(ClassName.of("com.example.Test")).set("test", nested).build();
 		assertThat(write(test)).isEqualTo("@Test(test = @Nested(counter = 42))");
 		assertThat(test.getImports()).containsOnly("com.example.Test", "com.example.Nested");
+	}
+
+	@Test
+	void annotationWithNestedAnnotationInvokeConfiguredFormattingOptions() {
+		ClassName nestedClassName = ClassName.of("com.example.Nested");
+		FormattingOptions options = mock(FormattingOptions.class);
+		given(options.nestedAnnotation(nestedClassName)).willReturn(CodeBlock.of("$T", nestedClassName));
+		Annotation nested = Annotation.of(nestedClassName).set("counter", 42).build();
+		Annotation test = Annotation.of(ClassName.of("com.example.Test")).set("test", nested).build();
+		assertThat(write(test, options)).isEqualTo("@Test(test = Nested(counter = 42))");
+		verify(options).nestedAnnotation(nestedClassName);
 	}
 
 	@Test
@@ -190,6 +220,59 @@ class AnnotationTests {
 				"com.example.io.AnotherWriter");
 	}
 
+	@Test
+	void annotationWithDefaultAttributeKind() {
+		Annotation test = Annotation.of(ClassName.of("com.example.Test")).set("counter", 42).build();
+		assertThat(test.getAttributes()).singleElement()
+			.satisfies((attribute) -> assertThat(attribute.getKind()).isEqualTo(AttributeKind.INFERRED));
+	}
+
+	@Test
+	void annotationWithArrayAttributeKind() {
+		Annotation test = Annotation.of(ClassName.of("com.example.Test"))
+			.set("counters", AttributeKind.ARRAY, 42)
+			.build();
+		assertThat(test.getAttributes()).singleElement()
+			.satisfies((attribute) -> assertThat(attribute.getKind()).isEqualTo(AttributeKind.ARRAY));
+		assertThat(write(test, BRACKET_FORMATTING_OPTIONS)).isEqualTo("@Test(counters = [42])");
+	}
+
+	@Test
+	void annotationWithAmendedValuesKeepsArrayAttributeKind() {
+		Annotation test = Annotation.of(ClassName.of("com.example.Test"))
+			.add("counters", AttributeKind.ARRAY, 42)
+			.add("counters")
+			.build();
+		assertThat(write(test, BRACKET_FORMATTING_OPTIONS)).isEqualTo("@Test(counters = [42])");
+	}
+
+	@Test
+	void annotationWithAmendedValuesUpgradesToArrayAttributeKind() {
+		Annotation test = Annotation.of(ClassName.of("com.example.Test"))
+			.add("counters", 42)
+			.add("counters", AttributeKind.ARRAY)
+			.build();
+		assertThat(write(test, BRACKET_FORMATTING_OPTIONS)).isEqualTo("@Test(counters = [42])");
+	}
+
+	@Test
+	void annotationWithNestedArrayAttributeKind() {
+		Annotation nested = Annotation.of(ClassName.of("com.example.Nested"))
+			.set("counters", AttributeKind.ARRAY, 42)
+			.build();
+		Annotation test = Annotation.of(ClassName.of("com.example.Test")).set("test", nested).build();
+		assertThat(write(test, BRACKET_FORMATTING_OPTIONS)).isEqualTo("@Test(test = @Nested(counters = [42]))");
+	}
+
+	@Test
+	void annotationFromKeepsArrayAttributeKind() {
+		Annotation source = Annotation.of(ClassName.of("com.example.Test"))
+			.set("counters", AttributeKind.ARRAY, 42)
+			.build();
+		Annotation test = Annotation.of(ClassName.of("com.example.Test")).from(source).build();
+		assertThat(write(test, BRACKET_FORMATTING_OPTIONS)).isEqualTo("@Test(counters = [42])");
+	}
+
 	private String write(Annotation annotation) {
 		return write(annotation, CodeBlock.JAVA_FORMATTING_OPTIONS);
 	}
@@ -199,6 +282,13 @@ class AnnotationTests {
 		IndentingWriter writer = new IndentingWriter(out, new SimpleIndentStrategy("\t"));
 		annotation.write(writer, formattingOptions);
 		return out.toString();
+	}
+
+	private enum SpecializedEnum {
+
+		SPECIALIZED {
+		}
+
 	}
 
 }

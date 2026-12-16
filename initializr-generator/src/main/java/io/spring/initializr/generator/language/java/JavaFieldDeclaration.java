@@ -1,23 +1,15 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.language.java;
 
 import io.spring.initializr.generator.language.Annotatable;
 import io.spring.initializr.generator.language.AnnotationContainer;
+import org.jspecify.annotations.Nullable;
+
+import org.springframework.util.Assert;
 
 /**
  * Declaration of a field written in Java.
@@ -34,13 +26,14 @@ public final class JavaFieldDeclaration implements Annotatable {
 
 	private final String returnType;
 
-	private final Object value;
+	private final @Nullable Object value;
 
 	private final boolean initialized;
 
 	private JavaFieldDeclaration(Builder builder) {
 		this.modifiers = builder.modifiers;
 		this.name = builder.name;
+		Assert.state(builder.returnType != null, "'builder.returnType' must not be null");
 		this.returnType = builder.returnType;
 		this.value = builder.value;
 		this.initialized = builder.initialized;
@@ -88,7 +81,7 @@ public final class JavaFieldDeclaration implements Annotatable {
 	 * Return the value.
 	 * @return the value
 	 */
-	public Object getValue() {
+	public @Nullable Object getValue() {
 		return this.value;
 	}
 
@@ -107,11 +100,11 @@ public final class JavaFieldDeclaration implements Annotatable {
 
 		private final String name;
 
-		private String returnType;
+		private @Nullable String returnType;
 
 		private int modifiers;
 
-		private Object value;
+		private @Nullable Object value;
 
 		private boolean initialized;
 
@@ -134,7 +127,7 @@ public final class JavaFieldDeclaration implements Annotatable {
 		 * @param value the value
 		 * @return this for method chaining
 		 */
-		public Builder value(Object value) {
+		public Builder value(@Nullable Object value) {
 			this.value = value;
 			this.initialized = true;
 			return this;
@@ -145,7 +138,7 @@ public final class JavaFieldDeclaration implements Annotatable {
 		 * @param returnType the return type
 		 * @return this for method chaining
 		 */
-		public JavaFieldDeclaration returning(String returnType) {
+		public JavaFieldDeclaration returning(@Nullable String returnType) {
 			this.returnType = returnType;
 			return new JavaFieldDeclaration(this);
 		}

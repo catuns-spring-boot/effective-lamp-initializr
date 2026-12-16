@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.project;
@@ -30,6 +19,7 @@ import io.spring.initializr.generator.language.java.JavaLanguage;
 import io.spring.initializr.generator.packaging.Packaging;
 import io.spring.initializr.generator.packaging.jar.JarPackaging;
 import io.spring.initializr.generator.version.Version;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -233,7 +223,7 @@ class ProjectDescriptionDiffTests {
 	}
 
 	@SuppressWarnings("unchecked")
-	private <T> void validateConsumer(T original, T actual, Consumer<BiConsumer<T, T>> test) {
+	private <T> void validateConsumer(@Nullable T original, T actual, Consumer<BiConsumer<T, T>> test) {
 		BiConsumer<T, T> consumer = mock(BiConsumer.class);
 		test.accept(consumer);
 		verify(consumer).accept(original, actual);

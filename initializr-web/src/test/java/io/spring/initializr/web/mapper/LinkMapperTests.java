@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.mapper;
@@ -19,10 +8,10 @@ package io.spring.initializr.web.mapper;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.spring.initializr.metadata.Link;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -42,8 +31,8 @@ class LinkMapperTests {
 		assertThat(model.has("a")).isTrue();
 		ObjectNode linkModel = (ObjectNode) model.get("a");
 		assertThat(linkModel).hasSize(2);
-		assertThat(linkModel.get("href").textValue()).isEqualTo("https://example.com");
-		assertThat(linkModel.get("title").textValue()).isEqualTo("some description");
+		assertThat(linkModel.get("href").asString()).isEqualTo("https://example.com");
+		assertThat(linkModel.get("title").asString()).isEqualTo("some description");
 	}
 
 	@Test
@@ -55,7 +44,7 @@ class LinkMapperTests {
 		assertThat(model.has("a")).isTrue();
 		ObjectNode linkModel = (ObjectNode) model.get("a");
 		assertThat(linkModel).hasSize(2);
-		assertThat(linkModel.get("href").textValue()).isEqualTo("https://example.com/{bootVersion}/a");
+		assertThat(linkModel.get("href").asString()).isEqualTo("https://example.com/{bootVersion}/a");
 		assertThat(linkModel.get("templated").booleanValue()).isEqualTo(true);
 	}
 
@@ -69,8 +58,8 @@ class LinkMapperTests {
 		assertThat(model.has("a")).isTrue();
 		ArrayNode linksModel = (ArrayNode) model.get("a");
 		assertThat(linksModel).hasSize(2);
-		assertThat(linksModel.get(0).get("href").textValue()).isEqualTo("https://example.com");
-		assertThat(linksModel.get(1).get("href").textValue()).isEqualTo("https://example.com/2");
+		assertThat(linksModel.get(0).get("href").asString()).isEqualTo("https://example.com");
+		assertThat(linksModel.get(1).get("href").asString()).isEqualTo("https://example.com/2");
 	}
 
 	@Test

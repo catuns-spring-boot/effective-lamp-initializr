@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.container.docker.compose;
@@ -94,7 +83,8 @@ class ComposeServiceContainerTests {
 		container.add("test", (service) -> service.imageAndTag("my-image").ports(8080));
 		container.add("test", (service) -> service.ports(7070));
 		assertThat(container.values()).singleElement()
-			.satisfies((service) -> assertThat(service.getPorts()).containsExactly(7070, 8080));
+			.satisfies((service) -> assertThat(service.getPortMappings()).extracting(PortMapping::getContainerPort)
+				.containsExactly(7070, 8080));
 	}
 
 	@Test
@@ -135,7 +125,7 @@ class ComposeServiceContainerTests {
 			assertThat(service.getImageTag()).isEqualTo("my-image-tag");
 			assertThat(service.getImageWebsite()).isEqualTo("https://example.com/my-image");
 			assertThat(service.getEnvironment()).containsOnly(entry("param", "value"));
-			assertThat(service.getPorts()).containsOnly(8080);
+			assertThat(service.getPortMappings()).extracting(PortMapping::getContainerPort).containsOnly(8080);
 			assertThat(service.getCommand()).isEqualTo("run");
 			assertThat(service.getLabels()).containsOnly(entry("foo", "bar"));
 		});
@@ -166,7 +156,7 @@ class ComposeServiceContainerTests {
 			assertThat(service.getImageTag()).isEqualTo("my-image-tag");
 			assertThat(service.getImageWebsite()).isEqualTo("https://example.com/my-image");
 			assertThat(service.getEnvironment()).containsOnly(entry("param", "value2"));
-			assertThat(service.getPorts()).containsOnly(7070, 8080);
+			assertThat(service.getPortMappings()).extracting(PortMapping::getContainerPort).containsOnly(7070, 8080);
 			assertThat(service.getCommand()).isEqualTo("run2");
 		});
 	}
@@ -205,6 +195,48 @@ class ComposeServiceContainerTests {
 		assertThat(container.values()).singleElement()
 			.satisfies((service) -> assertThat(service.getLabels()).containsExactly(entry("a", "aaa"), entry("b", "bb"),
 					entry("z", "zz")));
+	}
+
+	@Test
+	void healthcheckIsNullByDefault() {
+		ComposeServiceContainer container = new ComposeServiceContainer();
+		container.add("test", (service) -> service.image("my-image"));
+		assertThat(container.values()).singleElement()
+			.satisfies((service) -> assertThat(service.getHealthcheck()).isNull());
+	}
+
+	@Test
+	void healthcheckIsSet() {
+		ComposeServiceContainer container = new ComposeServiceContainer();
+		ComposeServiceHealthcheck healthcheck = new ComposeServiceHealthcheck.Builder().test("curl -f http://localhost")
+			.interval("1m30s")
+			.timeout("10s")
+			.retries(3)
+			.startPeriod("40s")
+			.startInterval("5s")
+			.build();
+		container.add("test", (service) -> service.image("my-image").healthcheck(healthcheck));
+		assertThat(container.values()).singleElement().satisfies((service) -> {
+			assertThat(service.getHealthcheck()).isNotNull();
+			assertThat(service.getHealthcheck().isDisable()).isFalse();
+			assertThat(service.getHealthcheck().getTest()).isEqualTo("curl -f http://localhost");
+			assertThat(service.getHealthcheck().getInterval()).isEqualTo("1m30s");
+			assertThat(service.getHealthcheck().getTimeout()).isEqualTo("10s");
+			assertThat(service.getHealthcheck().getRetries()).isEqualTo(3);
+			assertThat(service.getHealthcheck().getStartPeriod()).isEqualTo("40s");
+			assertThat(service.getHealthcheck().getStartInterval()).isEqualTo("5s");
+		});
+	}
+
+	@Test
+	void healthcheckDisableIsSet() {
+		ComposeServiceContainer container = new ComposeServiceContainer();
+		ComposeServiceHealthcheck healthcheck = new ComposeServiceHealthcheck.Builder().disable(true).build();
+		container.add("test", (service) -> service.image("my-image").healthcheck(healthcheck));
+		assertThat(container.values()).singleElement().satisfies((service) -> {
+			assertThat(service.getHealthcheck()).isNotNull();
+			assertThat(service.getHealthcheck().isDisable()).isTrue();
+		});
 	}
 
 }

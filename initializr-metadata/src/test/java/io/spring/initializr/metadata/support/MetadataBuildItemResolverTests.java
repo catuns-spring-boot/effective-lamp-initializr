@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.metadata.support;
@@ -52,6 +41,7 @@ class MetadataBuildItemResolverTests {
 		metadata.validate();
 		MetadataBuildItemResolver resolver = new MetadataBuildItemResolver(metadata, VERSION_2_0_0);
 		io.spring.initializr.generator.buildsystem.Dependency dependency = resolver.resolveDependency("test-dep");
+		assertThat(dependency).isNotNull();
 		assertThat(dependency.getGroupId()).isEqualTo("com.example");
 		assertThat(dependency.getArtifactId()).isEqualTo("test");
 		assertThat(dependency.getVersion()).hasToString("1.0.0");
@@ -74,6 +64,7 @@ class MetadataBuildItemResolverTests {
 		MetadataBuildItemResolver resolver = new MetadataBuildItemResolver(metadata, VERSION_2_0_0);
 		io.spring.initializr.generator.buildsystem.Dependency resolveDependency = resolver
 			.resolveDependency("test-dep");
+		assertThat(resolveDependency).isNotNull();
 		assertThat(resolveDependency.getGroupId()).isEqualTo("com.example.override");
 		assertThat(resolveDependency.getArtifactId()).isEqualTo("test-override");
 		assertThat(resolveDependency.getVersion()).isNull();
@@ -99,6 +90,7 @@ class MetadataBuildItemResolverTests {
 		metadata.validate();
 		MetadataBuildItemResolver resolver = new MetadataBuildItemResolver(metadata, VERSION_2_0_0);
 		io.spring.initializr.generator.buildsystem.BillOfMaterials resolvedBom = resolver.resolveBom("test-bom");
+		assertThat(resolvedBom).isNotNull();
 		assertThat(resolvedBom.getGroupId()).isEqualTo("com.example");
 		assertThat(resolvedBom.getArtifactId()).isEqualTo("bom");
 		assertThat(resolvedBom.getVersion()).hasToString("2.0.0");
@@ -118,6 +110,7 @@ class MetadataBuildItemResolverTests {
 		metadata.validate();
 		MetadataBuildItemResolver resolver = new MetadataBuildItemResolver(metadata, VERSION_2_0_0);
 		io.spring.initializr.generator.buildsystem.BillOfMaterials resolvedBom = resolver.resolveBom("test-bom");
+		assertThat(resolvedBom).isNotNull();
 		assertThat(resolvedBom.getGroupId()).isEqualTo("com.example");
 		assertThat(resolvedBom.getArtifactId()).isEqualTo("bom");
 		assertThat(resolvedBom.getVersion()).hasToString("1.1.0");
@@ -143,6 +136,7 @@ class MetadataBuildItemResolverTests {
 		metadata.validate();
 		MetadataBuildItemResolver resolver = new MetadataBuildItemResolver(metadata, VERSION_2_0_0);
 		MavenRepository repository = resolver.resolveRepository("test-repo");
+		assertThat(repository).isNotNull();
 		assertThat(repository.getId()).isEqualTo("test-repo");
 		assertThat(repository.getName()).isEqualTo("test");
 		assertThat(repository.getUrl()).isEqualTo("https://example.com/repo");
@@ -160,6 +154,7 @@ class MetadataBuildItemResolverTests {
 		metadata.validate();
 		MetadataBuildItemResolver resolver = new MetadataBuildItemResolver(metadata, VERSION_2_0_0);
 		MavenRepository repository = resolver.resolveRepository("test-repo");
+		assertThat(repository).isNotNull();
 		assertThat(repository.getId()).isEqualTo("test-repo");
 		assertThat(repository.getName()).isEqualTo("test");
 		assertThat(repository.getUrl()).isEqualTo("https://example.com/repo");

@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.controller;
@@ -19,18 +8,16 @@ package io.spring.initializr.web.controller;
 import io.spring.initializr.generator.test.project.ProjectStructure;
 import io.spring.initializr.metadata.Dependency;
 import io.spring.initializr.web.AbstractInitializrControllerIntegrationTests;
-import org.json.JSONException;
-import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 /**
  * Integration tests for {@link ProjectGenerationController}.
@@ -42,9 +29,10 @@ class ProjectGenerationControllerIntegrationTests extends AbstractInitializrCont
 
 	@Test
 	void simpleZipProject() {
-		ResponseEntity<byte[]> entity = downloadArchive("/starter.zip?dependencies=web&dependencies=jpa");
-		assertArchiveResponseHeaders(entity, MediaType.valueOf("application/zip"), "demo.zip");
-		ProjectStructure project = projectFromArchive(entity.getBody());
+		MvcTestResult result = downloadArchive("/starter.zip?dependencies=web&dependencies=jpa");
+		assertArchiveResponseHeaders(result, MediaType.valueOf("application/zip"), "demo.zip");
+		byte[] body = result.getResponse().getContentAsByteArray();
+		ProjectStructure project = projectFromArchive(body);
 		assertDefaultProject(project);
 		assertHasWebResources(project);
 		assertThat(project).mavenBuild()
@@ -59,10 +47,10 @@ class ProjectGenerationControllerIntegrationTests extends AbstractInitializrCont
 
 	@Test
 	void simpleZipProjectWithPropertiesFormat() {
-		ResponseEntity<byte[]> entity = downloadArchive(
-				"/starter.zip?dependencies=web&configurationFileFormat=properties");
-		assertArchiveResponseHeaders(entity, MediaType.valueOf("application/zip"), "demo.zip");
-		ProjectStructure project = projectFromArchive(entity.getBody());
+		MvcTestResult result = downloadArchive("/starter.zip?dependencies=web&configurationFileFormat=properties");
+		assertArchiveResponseHeaders(result, MediaType.valueOf("application/zip"), "demo.zip");
+		byte[] body = result.getResponse().getContentAsByteArray();
+		ProjectStructure project = projectFromArchive(body);
 		assertDefaultProject(project);
 		assertHasWebResources(project);
 		assertThat(project).mavenBuild()
@@ -74,9 +62,10 @@ class ProjectGenerationControllerIntegrationTests extends AbstractInitializrCont
 
 	@Test
 	void simpleZipProjectWithYAMLFormat() {
-		ResponseEntity<byte[]> entity = downloadArchive("/starter.zip?dependencies=web&configurationFileFormat=yaml");
-		assertArchiveResponseHeaders(entity, MediaType.valueOf("application/zip"), "demo.zip");
-		ProjectStructure project = projectFromArchive(entity.getBody());
+		MvcTestResult result = downloadArchive("/starter.zip?dependencies=web&configurationFileFormat=yaml");
+		assertArchiveResponseHeaders(result, MediaType.valueOf("application/zip"), "demo.zip");
+		byte[] body = result.getResponse().getContentAsByteArray();
+		ProjectStructure project = projectFromArchive(body);
 		assertDefaultProject(project);
 		assertHasWebResources(project);
 		assertThat(project).mavenBuild()
@@ -88,9 +77,10 @@ class ProjectGenerationControllerIntegrationTests extends AbstractInitializrCont
 
 	@Test
 	void simpleTgzProject() {
-		ResponseEntity<byte[]> entity = downloadArchive("/starter.tgz?dependencies=org.acme:foo");
-		assertArchiveResponseHeaders(entity, MediaType.valueOf("application/x-compress"), "demo.tar.gz");
-		ProjectStructure project = tgzProjectAssert(entity.getBody());
+		MvcTestResult result = downloadArchive("/starter.tgz?dependencies=org.acme:foo");
+		assertArchiveResponseHeaders(result, MediaType.valueOf("application/x-compress"), "demo.tar.gz");
+		byte[] body = result.getResponse().getContentAsByteArray();
+		ProjectStructure project = tgzProjectAssert(body);
 		assertDefaultProject(project);
 		assertDoesNotHaveWebResources(project);
 		assertThat(project).doesNotContainDirectories("src/main/resources/templates", "src/main/resources/static");
@@ -99,19 +89,20 @@ class ProjectGenerationControllerIntegrationTests extends AbstractInitializrCont
 
 	@Test
 	void tgzProjectWithLongFilenames() {
-		ResponseEntity<byte[]> entity = downloadArchive(
-				"/starter.tgz?name=spring-boot-service&artifactId=spring-boot-service"
-						+ "&groupId=com.spring.boot.service&baseDir=spring-boot-service");
-		assertArchiveResponseHeaders(entity, MediaType.valueOf("application/x-compress"), "spring-boot-service.tar.gz");
-		ProjectStructure project = tgzProjectAssert(entity.getBody());
+		MvcTestResult result = downloadArchive("/starter.tgz?name=spring-boot-service&artifactId=spring-boot-service"
+				+ "&groupId=com.spring.boot.service&baseDir=spring-boot-service");
+		assertArchiveResponseHeaders(result, MediaType.valueOf("application/x-compress"), "spring-boot-service.tar.gz");
+		byte[] body = result.getResponse().getContentAsByteArray();
+		ProjectStructure project = tgzProjectAssert(body);
 		assertThat(project).containsFiles(
 				"spring-boot-service/src/test/java/com/spring/boot/service/spring_boot_service/SpringBootServiceApplicationTests.java");
 	}
 
-	private void assertArchiveResponseHeaders(ResponseEntity<byte[]> entity, MediaType contentType, String fileName) {
-		assertThat(entity.getHeaders().getContentType()).isEqualTo(contentType);
-		assertThat(entity.getHeaders().getContentDisposition()).isNotNull();
-		assertThat(entity.getHeaders().getContentDisposition().getFilename()).isEqualTo(fileName);
+	private void assertArchiveResponseHeaders(MvcTestResult result, MediaType contentType, String fileName) {
+		assertThat(result).hasStatusOk().hasContentType(contentType);
+		String contentDisposition = result.getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION);
+		assertThat(contentDisposition).isNotNull();
+		assertThat(ContentDisposition.parse(contentDisposition).getFilename()).isEqualTo(fileName);
 	}
 
 	@Test
@@ -124,13 +115,27 @@ class ProjectGenerationControllerIntegrationTests extends AbstractInitializrCont
 	}
 
 	@Test
+	void majorOnlyPlatformVersionIsResolved() {
+		ProjectStructure project = downloadTgz("/starter.tgz?bootVersion=2");
+		assertThat(project).mavenBuild().hasParent("org.springframework.boot", "spring-boot-starter-parent", "2.4.4");
+	}
+
+	@Test
+	void wildcardPlatformVersionIsResolved() {
+		ProjectStructure project = downloadTgz("/starter.tgz?bootVersion=2.3.x");
+		assertThat(project).mavenBuild()
+			.hasParent("org.springframework.boot", "spring-boot-starter-parent", "2.3.10.RELEASE");
+	}
+
+	@Test
+	void wildcardPlatformVersionThatDoesNotMatchIsRejected() {
+		assertThat(downloadArchive("/starter.tgz?bootVersion=9.9.x")).hasStatus(HttpStatus.BAD_REQUEST);
+	}
+
+	@Test
 	void dependencyNotInRange() {
-		try {
-			execute("/starter.tgz?dependencies=org.acme:bur", byte[].class, null, (String[]) null);
-		}
-		catch (HttpClientErrorException ex) {
-			assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_ACCEPTABLE);
-		}
+		assertBadRequest(downloadArchive("/starter.tgz?dependencies=org.acme:bur&bootVersion=2.3.10.RELEASE"),
+				"Dependency 'org.acme:bur' is not compatible with Spring Boot 2.3.10.RELEASE");
 	}
 
 	@Test
@@ -194,24 +199,14 @@ class ProjectGenerationControllerIntegrationTests extends AbstractInitializrCont
 
 	@Test
 	void missingDependencyProperException() {
-		assertThatExceptionOfType(HttpClientErrorException.class)
-			.isThrownBy(() -> downloadArchive("/starter.zip?dependencies=foo:bar"))
-			.satisfies((ex) -> {
-				assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-				assertStandardErrorBody(ex.getResponseBodyAsString(),
-						"Unknown dependency 'foo:bar' check project metadata");
-			});
+		assertBadRequest(downloadArchive("/starter.zip?dependencies=foo:bar"),
+				"Unknown dependency 'foo:bar' check project metadata");
 	}
 
 	@Test
 	void invalidDependencyProperException() {
-		assertThatExceptionOfType(HttpClientErrorException.class)
-			.isThrownBy(() -> downloadArchive("/starter.zip?dependencies=foo"))
-			.satisfies((ex) -> {
-				assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-				assertStandardErrorBody(ex.getResponseBodyAsString(),
-						"Unknown dependency 'foo' check project metadata");
-			});
+		assertBadRequest(downloadArchive("/starter.zip?dependencies=foo"),
+				"Unknown dependency 'foo' check project metadata");
 	}
 
 	@Test
@@ -235,57 +230,42 @@ class ProjectGenerationControllerIntegrationTests extends AbstractInitializrCont
 	}
 
 	private void assertUsingStyleIsFailingForUrl(String url) {
-		assertThatExceptionOfType(HttpClientErrorException.class)
-			.isThrownBy(() -> getRestTemplate().getForEntity(createUrl(url), byte[].class))
-			.satisfies((ex) -> {
-				assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-				assertStandardErrorBody(ex.getResponseBodyAsString(),
-						"Dependencies must be specified using 'dependencies'");
-			});
+		assertBadRequest(this.mvc.get().uri(url).exchange(), "Dependencies must be specified using 'dependencies'");
 	}
 
 	@Test
 	void webIsAddedPom() {
-		String body = getRestTemplate().getForObject(createUrl("/pom.xml?packaging=war"), String.class);
+		String body = bodyOf(this.mvc.get().uri("/pom.xml?packaging=war").exchange());
 		assertThat(body).contains("spring-boot-starter-web");
 		assertThat(body).contains("provided");
 	}
 
 	@Test
 	void webIsAddedGradle() {
-		String body = getRestTemplate().getForObject(createUrl("/build.gradle?packaging=war"), String.class);
+		String body = bodyOf(this.mvc.get().uri("/build.gradle?packaging=war").exchange());
 		assertThat(body).contains("spring-boot-starter-web");
 		assertThat(body).contains("providedRuntime");
 	}
 
 	@Test
 	void downloadStarter() {
-		byte[] body = getRestTemplate().getForObject(createUrl("starter.zip"), byte[].class);
-		assertThat(body).isNotNull();
-		assertThat(body.length).isGreaterThan(100);
+		MvcTestResult result = downloadArchive("/starter.zip");
+		assertThat(result).hasStatusOk();
+		assertThat(result.getResponse().getContentAsByteArray().length).isGreaterThan(100);
 	}
 
 	@Test
 	void curlCanStillDownloadZipArchive() {
-		ResponseEntity<byte[]> response = execute("/starter.zip", byte[].class, "curl/1.2.4", "*/*");
-		assertDefaultProject(projectFromArchive(response.getBody()));
+		MvcTestResult result = execute("/starter.zip", "curl/1.2.4", "*/*");
+		assertThat(result).hasStatusOk();
+		assertDefaultProject(projectFromArchive(result.getResponse().getContentAsByteArray()));
 	}
 
 	@Test
 	void curlCanStillDownloadTgzArchive() {
-		ResponseEntity<byte[]> response = execute("/starter.tgz", byte[].class, "curl/1.2.4", "*/*");
-		assertDefaultProject(tgzProjectAssert(response.getBody()));
-	}
-
-	private static void assertStandardErrorBody(String body, String message) {
-		assertThat(body).as("error body must be available").isNotNull();
-		try {
-			JSONObject model = new JSONObject(body);
-			assertThat(model.get("message")).isEqualTo(message);
-		}
-		catch (JSONException ex) {
-			throw new IllegalArgumentException(ex);
-		}
+		MvcTestResult result = execute("/starter.tgz", "curl/1.2.4", "*/*");
+		assertThat(result).hasStatusOk();
+		assertDefaultProject(tgzProjectAssert(result.getResponse().getContentAsByteArray()));
 	}
 
 }

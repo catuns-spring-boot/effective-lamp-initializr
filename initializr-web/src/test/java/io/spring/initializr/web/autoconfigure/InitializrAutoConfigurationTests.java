@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.autoconfigure;
@@ -20,6 +9,7 @@ import javax.cache.Cache;
 import javax.cache.CacheManager;
 import javax.cache.configuration.CompleteConfiguration;
 import javax.cache.configuration.MutableConfiguration;
+import javax.cache.expiry.Duration;
 
 import io.spring.initializr.generator.io.template.TemplateRenderer;
 import io.spring.initializr.metadata.DependencyMetadataProvider;
@@ -33,10 +23,10 @@ import io.spring.initializr.web.support.InitializrMetadataUpdateStrategy;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.autoconfigure.cache.CacheAutoConfiguration;
-import org.springframework.boot.autoconfigure.cache.JCacheManagerCustomizer;
-import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
-import org.springframework.boot.autoconfigure.web.client.RestTemplateAutoConfiguration;
+import org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration;
+import org.springframework.boot.cache.autoconfigure.JCacheManagerCustomizer;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration;
 import org.springframework.boot.test.context.FilteredClassLoader;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
@@ -58,7 +48,7 @@ import static org.mockito.Mockito.mock;
 class InitializrAutoConfigurationTests {
 
 	private static final AutoConfigurations BASIC_AUTO_CONFIGURATIONS = AutoConfigurations
-		.of(RestTemplateAutoConfiguration.class, JacksonAutoConfiguration.class, InitializrAutoConfiguration.class);
+		.of(RestClientAutoConfiguration.class, JacksonAutoConfiguration.class, InitializrAutoConfiguration.class);
 
 	private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
 		.withConfiguration(BASIC_AUTO_CONFIGURATIONS);
@@ -157,8 +147,11 @@ class InitializrAutoConfigurationTests {
 					.hasSingleBean(JCacheCacheManager.class);
 				JCacheCacheManager cacheManager = context.getBean(JCacheCacheManager.class);
 				assertThat(cacheManager.getCacheNames()).containsOnly("initializr.metadata",
-						"initializr.dependency-metadata", "initializr.project-resources", "initializr.templates");
+						"initializr.dependency-metadata", "initializr.templates");
 				assertThat(getConfiguration(cacheManager, "initializr.metadata").isStatisticsEnabled()).isTrue();
+				assertThat(getExpiryForCreation(cacheManager, "initializr.metadata")).isEqualTo(Duration.TEN_MINUTES);
+				assertThat(getExpiryForCreation(cacheManager, "initializr.dependency-metadata"))
+					.isEqualTo(Duration.TEN_MINUTES);
 			});
 	}
 
@@ -170,8 +163,7 @@ class InitializrAutoConfigurationTests {
 				assertThat(context).getBeans(JCacheManagerCustomizer.class).hasSize(2);
 				JCacheCacheManager cacheManager = context.getBean(JCacheCacheManager.class);
 				assertThat(cacheManager.getCacheNames()).containsOnly("initializr.metadata",
-						"initializr.dependency-metadata", "initializr.project-resources", "initializr.templates",
-						"custom.cache");
+						"initializr.dependency-metadata", "initializr.templates", "custom.cache");
 				assertThat(getConfiguration(cacheManager, "initializr.metadata").isStatisticsEnabled()).isFalse();
 			});
 	}
@@ -184,8 +176,14 @@ class InitializrAutoConfigurationTests {
 
 	@SuppressWarnings("unchecked")
 	private CompleteConfiguration<?, ?> getConfiguration(JCacheCacheManager cacheManager, String cacheName) {
-		Cache<?, ?> cache = (Cache<?, ?>) cacheManager.getCache("initializr.metadata").getNativeCache();
-		return (CompleteConfiguration<?, ?>) cache.getConfiguration(CompleteConfiguration.class);
+		org.springframework.cache.Cache cache = cacheManager.getCache(cacheName);
+		assertThat(cache).isNotNull();
+		Cache<?, ?> nativeCache = (Cache<?, ?>) cache.getNativeCache();
+		return (CompleteConfiguration<?, ?>) nativeCache.getConfiguration(CompleteConfiguration.class);
+	}
+
+	private Duration getExpiryForCreation(JCacheCacheManager cacheManager, String cacheName) {
+		return getConfiguration(cacheManager, cacheName).getExpiryPolicyFactory().create().getExpiryForCreation();
 	}
 
 	@Configuration

@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.spring.build.gradle;
@@ -19,6 +8,9 @@ package io.spring.initializr.generator.spring.build.gradle;
 import io.spring.initializr.generator.buildsystem.gradle.GradleBuild;
 import io.spring.initializr.generator.project.ProjectDescription;
 import io.spring.initializr.generator.spring.build.BuildCustomizer;
+import io.spring.initializr.generator.version.Version;
+
+import org.springframework.util.Assert;
 
 /**
  * A {@link BuildCustomizer} to configure the Spring Boot plugin and dependency management
@@ -46,9 +38,9 @@ public final class SpringBootPluginBuildCustomizer implements BuildCustomizer<Gr
 
 	@Override
 	public void customize(GradleBuild build) {
-		build.plugins()
-			.add("org.springframework.boot",
-					(plugin) -> plugin.setVersion(this.description.getPlatformVersion().toString()));
+		Version platformVersion = this.description.getPlatformVersion();
+		Assert.state(platformVersion != null, "'platformVersion' must not be null");
+		build.plugins().add("org.springframework.boot", (plugin) -> plugin.setVersion(platformVersion.toString()));
 		build.plugins()
 			.add("io.spring.dependency-management", (plugin) -> plugin
 				.setVersion(this.versionResolver.resolveDependencyManagementPluginVersion(this.description)));

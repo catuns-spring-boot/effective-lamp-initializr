@@ -1,23 +1,14 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.metadata;
 
 import java.net.URL;
 import java.util.StringJoiner;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * Define a repository to be represented in the generated project if a dependency refers
@@ -27,9 +18,9 @@ import java.util.StringJoiner;
  */
 public class Repository {
 
-	private String name;
+	private @Nullable String name;
 
-	private URL url;
+	private @Nullable URL url;
 
 	private boolean releasesEnabled = true;
 
@@ -38,30 +29,30 @@ public class Repository {
 	public Repository() {
 	}
 
-	public Repository(String name, URL url) {
+	public Repository(@Nullable String name, @Nullable URL url) {
 		this(name, url, true, false);
 	}
 
-	public Repository(String name, URL url, boolean releasesEnabled, boolean snapshotsEnabled) {
+	public Repository(@Nullable String name, @Nullable URL url, boolean releasesEnabled, boolean snapshotsEnabled) {
 		this.name = name;
 		this.url = url;
 		this.releasesEnabled = releasesEnabled;
 		this.snapshotsEnabled = snapshotsEnabled;
 	}
 
-	public String getName() {
+	public @Nullable String getName() {
 		return this.name;
 	}
 
-	public void setName(String name) {
+	public void setName(@Nullable String name) {
 		this.name = name;
 	}
 
-	public URL getUrl() {
+	public @Nullable URL getUrl() {
 		return this.url;
 	}
 
-	public void setUrl(URL url) {
+	public void setUrl(@Nullable URL url) {
 		this.url = url;
 	}
 
@@ -82,7 +73,7 @@ public class Repository {
 	}
 
 	@Override
-	public boolean equals(Object obj) {
+	public boolean equals(@Nullable Object obj) {
 		if (this == obj) {
 			return true;
 		}

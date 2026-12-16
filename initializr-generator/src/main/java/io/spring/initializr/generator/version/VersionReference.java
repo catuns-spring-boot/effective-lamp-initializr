@@ -1,22 +1,13 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.version;
 
 import java.util.Objects;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * A version reference to either a property or an actual version.
@@ -25,24 +16,39 @@ import java.util.Objects;
  */
 public final class VersionReference {
 
-	private final VersionProperty property;
+	private final @Nullable VersionProperty property;
 
-	private final String value;
+	private final @Nullable String value;
 
-	private VersionReference(VersionProperty property, String value) {
+	private VersionReference(@Nullable VersionProperty property, @Nullable String value) {
 		this.property = property;
 		this.value = value;
 	}
 
+	/**
+	 * Create a reference to the given version property.
+	 * @param property the version property
+	 * @return the version reference
+	 */
 	public static VersionReference ofProperty(VersionProperty property) {
 		return new VersionReference(property, null);
 	}
 
+	/**
+	 * Create a reference to an internal version property with the given name.
+	 * @param internalProperty the name of the internal property
+	 * @return the version reference
+	 */
 	public static VersionReference ofProperty(String internalProperty) {
 		return ofProperty(VersionProperty.of(internalProperty));
 	}
 
-	public static VersionReference ofValue(String value) {
+	/**
+	 * Create a reference to the given version value.
+	 * @param value the version value
+	 * @return the version reference
+	 */
+	public static VersionReference ofValue(@Nullable String value) {
 		return new VersionReference(null, value);
 	}
 
@@ -59,7 +65,7 @@ public final class VersionReference {
 	 * property.
 	 * @return the version property or {@code null}
 	 */
-	public VersionProperty getProperty() {
+	public @Nullable VersionProperty getProperty() {
 		return this.property;
 	}
 
@@ -67,12 +73,12 @@ public final class VersionReference {
 	 * Return the version or {@code null} if this reference is backed by a property.
 	 * @return the version or {@code null}
 	 */
-	public String getValue() {
+	public @Nullable String getValue() {
 		return this.value;
 	}
 
 	@Override
-	public boolean equals(Object o) {
+	public boolean equals(@Nullable Object o) {
 		if (this == o) {
 			return true;
 		}
@@ -89,7 +95,7 @@ public final class VersionReference {
 	}
 
 	@Override
-	public String toString() {
+	public @Nullable String toString() {
 		return (this.property != null) ? "${" + this.property.toStandardFormat() + "}" : this.value;
 	}
 

@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.metadata;
@@ -19,11 +8,16 @@ package io.spring.initializr.metadata;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.Objects;
 
+import io.spring.initializr.generator.version.InvalidVersionException;
 import io.spring.initializr.generator.version.Version;
 import io.spring.initializr.generator.version.VersionParser;
 import io.spring.initializr.generator.version.VersionProperty;
+import org.jspecify.annotations.Nullable;
+
+import org.springframework.util.Assert;
+import org.springframework.util.StringUtils;
 
 /**
  * Meta-data used to generate a project.
@@ -205,17 +199,63 @@ public class InitializrMetadata {
 
 	/**
 	 * Update the available Spring Boot versions with the specified capabilities.
+	 * <p>
+	 * Every version is parsed so that the compatibility ranges can be updated, and a
+	 * version that cannot be parsed is therefore rejected. Contrary to
+	 * {@link #resolveBootVersion(String)}, this fails fast: a compatibility range that
+	 * uses a wildcard would otherwise be silently resolved against an incomplete list of
+	 * versions.
 	 * @param versionsMetadata the Spring Boot boot versions metadata to use
+	 * @throws InvalidVersionException if a version cannot be parsed
 	 */
 	public void updateSpringBootVersions(List<DefaultMetadataElement> versionsMetadata) {
 		this.bootVersions.setContent(versionsMetadata);
-		List<Version> bootVersions = this.bootVersions.getContent()
-			.stream()
-			.map((it) -> Version.parse(it.getId()))
-			.collect(Collectors.toList());
+		List<Version> bootVersions = this.bootVersions.getContent().stream().map((it) -> {
+			String id = it.getId();
+			Assert.state(id != null, "'id' must not be null");
+			return Version.parse(id);
+		}).toList();
 		VersionParser parser = new VersionParser(bootVersions);
 		this.dependencies.updateCompatibilityRange(parser);
 		this.configuration.getEnv().updateCompatibilityRange(parser);
+	}
+
+	/**
+	 * Resolve the specified platform version against the available
+	 * {@link #getBootVersions() platform versions}. The minor and patch numbers can be
+	 * omitted or specified as {@code x}, in which case the latest matching general
+	 * availability version is returned, for instance {@code 4}, {@code 4.x.x} or
+	 * {@code 4.0.x}. A {@code x} in any other position, such as {@code 4.x.3} or
+	 * {@code 4.0.x-M1}, cannot be resolved. Any other value is parsed as is.
+	 * <p>
+	 * Contrary to {@link #updateSpringBootVersions(List)}, an available version that
+	 * cannot be parsed is ignored rather than rejected, as this runs for every request:
+	 * one such version in the metadata should not fail them all.
+	 * @param text the platform version to resolve
+	 * @return the resolved platform version or {@code null} if the version is invalid, if
+	 * it uses a wildcard that cannot be resolved or if no available version matches
+	 * @see VersionParser#resolveLatest(String)
+	 */
+	public @Nullable Version resolveBootVersion(String text) {
+		return createVersionParser().resolveLatest(text);
+	}
+
+	/**
+	 * Create a {@link VersionParser} for the currently available
+	 * {@link #getBootVersions() platform versions}, ignoring any version that cannot be
+	 * parsed. The parser is not cached as the available versions can be updated at any
+	 * time, see {@link #updateSpringBootVersions(List)}.
+	 * @return a parser for the available platform versions
+	 */
+	private VersionParser createVersionParser() {
+		List<Version> bootVersions = this.bootVersions.getContent()
+			.stream()
+			.map(DefaultMetadataElement::getId)
+			.filter(StringUtils::hasText)
+			.map(Version::safeParse)
+			.filter(Objects::nonNull)
+			.toList();
+		return new VersionParser(bootVersions);
 	}
 
 	/**
@@ -248,8 +288,8 @@ public class InitializrMetadata {
 	 * Return the defaults for the capabilities defined on this instance.
 	 * @return the default capabilities
 	 */
-	public Map<String, Object> defaults() {
-		Map<String, Object> defaults = new LinkedHashMap<>();
+	public Map<String, @Nullable Object> defaults() {
+		Map<String, @Nullable Object> defaults = new LinkedHashMap<>();
 		defaults.put("type", defaultId(this.types));
 		defaults.put("bootVersion", defaultId(this.bootVersions));
 		defaults.put("packaging", defaultId(this.packagings));
@@ -265,7 +305,7 @@ public class InitializrMetadata {
 		return defaults;
 	}
 
-	private static String defaultId(Defaultable<? extends DefaultMetadataElement> element) {
+	private static @Nullable String defaultId(Defaultable<? extends DefaultMetadataElement> element) {
 		DefaultMetadataElement defaultValue = element.getDefault();
 		return (defaultValue != null) ? defaultValue.getId() : null;
 	}
@@ -280,7 +320,7 @@ public class InitializrMetadata {
 		}
 
 		@Override
-		public String getContent() {
+		public @Nullable String getContent() {
 			String value = super.getContent();
 			return (value != null) ? value : this.nameCapability.getContent();
 		}
@@ -300,7 +340,7 @@ public class InitializrMetadata {
 		}
 
 		@Override
-		public String getContent() {
+		public @Nullable String getContent() {
 			String value = super.getContent();
 			if (value != null) {
 				return value;

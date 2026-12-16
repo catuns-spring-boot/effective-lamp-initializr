@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.project;
@@ -19,7 +8,6 @@ package io.spring.initializr.web.project;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import io.spring.initializr.generator.buildsystem.BuildSystem;
 import io.spring.initializr.generator.configuration.format.ConfigurationFileFormat;
@@ -34,7 +22,9 @@ import io.spring.initializr.metadata.InitializrConfiguration.Platform;
 import io.spring.initializr.metadata.InitializrMetadata;
 import io.spring.initializr.metadata.Type;
 import io.spring.initializr.metadata.support.MetadataBuildItemMapper;
+import org.jspecify.annotations.Nullable;
 
+import org.springframework.lang.Contract;
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 
@@ -80,8 +70,8 @@ public class DefaultProjectRequestToDescriptionConverter
 	 * @param metadata the metadata instance to use to apply defaults if necessary
 	 */
 	public void convert(ProjectRequest request, MutableProjectDescription description, InitializrMetadata metadata) {
-		validate(request, metadata);
-		Version platformVersion = getPlatformVersion(request, metadata);
+		Version requestedVersion = validate(request, metadata);
+		Version platformVersion = this.platformVersionTransformer.transform(requestedVersion, metadata);
 		List<Dependency> resolvedDependencies = getResolvedDependencies(request, platformVersion, metadata);
 		validateDependencyRange(platformVersion, resolvedDependencies);
 
@@ -98,8 +88,12 @@ public class DefaultProjectRequestToDescriptionConverter
 		description.setPackaging(Packaging.forId(request.getPackaging()));
 		description.setPlatformVersion(platformVersion);
 		description.setVersion(request.getVersion());
-		resolvedDependencies.forEach((dependency) -> description.addDependency(dependency.getId(),
-				MetadataBuildItemMapper.toDependency(dependency)));
+		resolvedDependencies.forEach((dependency) -> {
+			String dependencyId = dependency.getId();
+			if (dependencyId != null) {
+				description.addDependency(dependencyId, MetadataBuildItemMapper.toDependency(dependency));
+			}
+		});
 	}
 
 	/**
@@ -107,30 +101,53 @@ public class DefaultProjectRequestToDescriptionConverter
 	 * @param value the input value to clean
 	 * @return a value that can be used as part of an identifier
 	 */
-	protected String cleanInputValue(String value) {
+	@Contract("!null -> !null")
+	protected @Nullable String cleanInputValue(@Nullable String value) {
 		return StringUtils.hasText(value) ? Normalizer.normalize(value, Normalizer.Form.NFKD).replaceAll("\\p{M}", "")
 				: value;
 	}
 
-	private void validate(ProjectRequest request, InitializrMetadata metadata) {
-		validatePlatformVersion(request, metadata);
+	private Version validate(ProjectRequest request, InitializrMetadata metadata) {
+		validateBaseDir(request);
+		Version platformVersion = validatePlatformVersion(request, metadata);
 		validateType(request.getType(), metadata);
 		validateLanguage(request.getLanguage(), metadata);
 		validateConfigurationFileFormat(request.getConfigurationFileFormat(), metadata);
 		validatePackaging(request.getPackaging(), metadata);
 		validateDependencies(request, metadata);
+		return platformVersion;
 	}
 
-	private void validatePlatformVersion(ProjectRequest request, InitializrMetadata metadata) {
-		Version platformVersion = Version.safeParse(request.getBootVersion());
-		Platform platform = metadata.getConfiguration().getEnv().getPlatform();
-		if (platformVersion != null && !platform.isCompatibleVersion(platformVersion)) {
-			throw new InvalidProjectRequestException("Invalid Spring Boot version '" + platformVersion
-					+ "', Spring Boot compatibility range is " + platform.determineCompatibilityRangeRequirement());
+	private void validateBaseDir(ProjectRequest request) {
+		String baseDir = request.getBaseDir();
+		if (baseDir == null) {
+			return;
+		}
+		if (baseDir.contains("/") || baseDir.contains("\\") || baseDir.contains("..")) {
+			throw new InvalidProjectRequestException(
+					"Invalid baseDir '%s': must not contain path separators or '..'".formatted(baseDir));
 		}
 	}
 
-	private void validateType(String type, InitializrMetadata metadata) {
+	private Version validatePlatformVersion(ProjectRequest request, InitializrMetadata metadata) {
+		String bootVersion = request.getBootVersion();
+		if (bootVersion == null) {
+			return getDefaultPlatformVersion(metadata);
+		}
+		Version platformVersion = metadata.resolveBootVersion(bootVersion);
+		if (platformVersion == null) {
+			throw new InvalidProjectRequestException(
+					"Invalid Spring Boot version '" + bootVersion + "' check project metadata");
+		}
+		Platform platform = metadata.getConfiguration().getEnv().getPlatform();
+		if (!platform.isCompatibleVersion(platformVersion)) {
+			throw new InvalidProjectRequestException("Invalid Spring Boot version '" + platformVersion
+					+ "', Spring Boot compatibility range is " + platform.determineCompatibilityRangeRequirement());
+		}
+		return platformVersion;
+	}
+
+	private void validateType(@Nullable String type, InitializrMetadata metadata) {
 		if (type != null) {
 			Type typeFromMetadata = metadata.getTypes().get(type);
 			if (typeFromMetadata == null) {
@@ -143,7 +160,7 @@ public class DefaultProjectRequestToDescriptionConverter
 		}
 	}
 
-	private void validateLanguage(String language, InitializrMetadata metadata) {
+	private void validateLanguage(@Nullable String language, InitializrMetadata metadata) {
 		if (language != null) {
 			DefaultMetadataElement languageFromMetadata = metadata.getLanguages().get(language);
 			if (languageFromMetadata == null) {
@@ -152,7 +169,8 @@ public class DefaultProjectRequestToDescriptionConverter
 		}
 	}
 
-	private void validateConfigurationFileFormat(String configurationFileFormat, InitializrMetadata metadata) {
+	private void validateConfigurationFileFormat(@Nullable String configurationFileFormat,
+			InitializrMetadata metadata) {
 		if (configurationFileFormat != null) {
 			DefaultMetadataElement configurationFileFormatFromMetadata = metadata.getConfigurationFileFormats()
 				.get(configurationFileFormat);
@@ -163,7 +181,7 @@ public class DefaultProjectRequestToDescriptionConverter
 		}
 	}
 
-	private void validatePackaging(String packaging, InitializrMetadata metadata) {
+	private void validatePackaging(@Nullable String packaging, InitializrMetadata metadata) {
 		if (packaging != null) {
 			DefaultMetadataElement packagingFromMetadata = metadata.getPackagings().get(packaging);
 			if (packagingFromMetadata == null) {
@@ -193,17 +211,22 @@ public class DefaultProjectRequestToDescriptionConverter
 	}
 
 	private BuildSystem getBuildSystem(ProjectRequest request, InitializrMetadata metadata) {
-		Map<String, String> typeTags = metadata.getTypes().get(request.getType()).getTags();
+		Type type = metadata.getTypes().get(request.getType());
+		if (type == null) {
+			throw new InvalidProjectRequestException("Unknown type '" + request.getType() + "' check project metadata");
+		}
+		Map<String, String> typeTags = type.getTags();
 		String id = typeTags.get("build");
 		String dialect = typeTags.get("dialect");
 		return BuildSystem.forIdAndDialect(id, dialect);
 	}
 
-	private Version getPlatformVersion(ProjectRequest request, InitializrMetadata metadata) {
-		String versionText = (request.getBootVersion() != null) ? request.getBootVersion()
-				: metadata.getBootVersions().getDefault().getId();
-		Version version = Version.parse(versionText);
-		return this.platformVersionTransformer.transform(version, metadata);
+	private Version getDefaultPlatformVersion(InitializrMetadata metadata) {
+		DefaultMetadataElement element = metadata.getBootVersions().getDefault();
+		Assert.state(element != null, "'element' must not be null");
+		String id = element.getId();
+		Assert.state(id != null, "'id' must not be null");
+		return Version.parse(id);
 	}
 
 	private List<Dependency> getResolvedDependencies(ProjectRequest request, Version platformVersion,
@@ -211,8 +234,9 @@ public class DefaultProjectRequestToDescriptionConverter
 		List<String> depIds = request.getDependencies();
 		return depIds.stream().map((it) -> {
 			Dependency dependency = metadata.getDependencies().get(it);
+			Assert.state(dependency != null, "'dependency' must not be null");
 			return dependency.resolve(platformVersion);
-		}).collect(Collectors.toList());
+		}).toList();
 	}
 
 }

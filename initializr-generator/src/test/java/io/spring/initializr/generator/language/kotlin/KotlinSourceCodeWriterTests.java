@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.language.kotlin;
@@ -28,6 +17,8 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 import io.spring.initializr.generator.io.IndentingWriterFactory;
+import io.spring.initializr.generator.language.Annotation;
+import io.spring.initializr.generator.language.Annotation.AttributeKind;
 import io.spring.initializr.generator.language.Annotation.Builder;
 import io.spring.initializr.generator.language.ClassName;
 import io.spring.initializr.generator.language.CodeBlock;
@@ -54,18 +45,21 @@ class KotlinSourceCodeWriterTests {
 	private static final Language LANGUAGE = new KotlinLanguage();
 
 	@TempDir
+	@SuppressWarnings("NullAway.Init")
 	Path directory;
 
 	private final KotlinSourceCodeWriter writer = new KotlinSourceCodeWriter(new KotlinLanguage(),
 			IndentingWriterFactory.withDefaultSettings());
 
 	@Test
+	@SuppressWarnings("NullAway") // Test null checks
 	void nullPackageInvalidCompilationUnit() {
 		KotlinSourceCode sourceCode = new KotlinSourceCode();
 		assertThatIllegalArgumentException().isThrownBy(() -> sourceCode.createCompilationUnit(null, "Test"));
 	}
 
 	@Test
+	@SuppressWarnings("NullAway") // Test null checks
 	void nullNameInvalidCompilationUnit() {
 		KotlinSourceCode sourceCode = new KotlinSourceCode();
 		assertThatIllegalArgumentException().isThrownBy(() -> sourceCode.createCompilationUnit("com.example", null));
@@ -347,6 +341,62 @@ class KotlinSourceCodeWriterTests {
 				"@TestApplication(target = [One::class, Two::class])", "class Test");
 	}
 
+	@Test
+	void annotationWithSingleValueArrayAttribute() throws IOException {
+		List<String> lines = writeClassAnnotation("org.springframework.test.TestApplication",
+				(builder) -> builder.set("include", AttributeKind.ARRAY, "a"));
+		assertThat(lines).containsExactly("package com.example", "", "import org.springframework.test.TestApplication",
+				"", "@TestApplication(include = [\"a\"])", "class Test");
+	}
+
+	@Test
+	void annotationWithSingleValueArrayAttributeAsValue() throws IOException {
+		List<String> lines = writeClassAnnotation("org.springframework.test.TestApplication",
+				(builder) -> builder.set("value", AttributeKind.ARRAY, "a"));
+		assertThat(lines).containsExactly("package com.example", "", "import org.springframework.test.TestApplication",
+				"", "@TestApplication(\"a\")", "class Test");
+	}
+
+	@Test
+	void annotationWithSingleValueArrayAttributeAsNamedValue() throws IOException {
+		List<String> lines = writeClassAnnotation("org.springframework.test.TestApplication",
+				(builder) -> builder.set("value", AttributeKind.ARRAY, "a").set("include", AttributeKind.ARRAY, "b"));
+		assertThat(lines).containsExactly("package com.example", "", "import org.springframework.test.TestApplication",
+				"", "@TestApplication(value = [\"a\"], include = [\"b\"])", "class Test");
+	}
+
+	@Test
+	void annotationWithNestedAnnotationAttribute() throws IOException {
+		Annotation inner = Annotation.of(ClassName.of("com.example.another.Inner")).set("value", "a").build();
+		List<String> lines = writeClassAnnotation("org.springframework.test.TestApplication",
+				(builder) -> builder.set("nested", inner));
+		assertThat(lines).containsExactly("package com.example", "", "import com.example.another.Inner",
+				"import org.springframework.test.TestApplication", "", "@TestApplication(nested = Inner(\"a\"))",
+				"class Test");
+	}
+
+	@Test
+	void annotationWithNestedAnnotationArrayAttribute() throws IOException {
+		Annotation one = Annotation.of(ClassName.of("com.example.another.Inner")).set("value", "a").build();
+		Annotation two = Annotation.of(ClassName.of("com.example.another.Inner")).set("value", "b").build();
+		List<String> lines = writeClassAnnotation("org.springframework.test.TestApplication",
+				(builder) -> builder.set("nested", one, two));
+		assertThat(lines).containsExactly("package com.example", "", "import com.example.another.Inner",
+				"import org.springframework.test.TestApplication", "",
+				"@TestApplication(nested = [Inner(\"a\"), Inner(\"b\")])", "class Test");
+	}
+
+	@Test
+	void annotationWithDeeplyNestedAnnotationAttribute() throws IOException {
+		Annotation deep = Annotation.of(ClassName.of("com.example.another.Deep")).set("value", "a").build();
+		Annotation inner = Annotation.of(ClassName.of("com.example.another.Inner")).set("deep", deep).build();
+		List<String> lines = writeClassAnnotation("org.springframework.test.TestApplication",
+				(builder) -> builder.set("nested", inner));
+		assertThat(lines).containsExactly("package com.example", "", "import com.example.another.Deep",
+				"import com.example.another.Inner", "import org.springframework.test.TestApplication", "",
+				"@TestApplication(nested = Inner(deep = Deep(\"a\")))", "class Test");
+	}
+
 	private List<String> writeClassAnnotation(String annotationClassName, Consumer<Builder> annotation)
 			throws IOException {
 		KotlinSourceCode sourceCode = new KotlinSourceCode();
@@ -475,12 +525,92 @@ class KotlinSourceCodeWriterTests {
 				"    @Repeatable", "    fun myMethod() {", "    }", "", "}");
 	}
 
+	@Test
+	void fieldImportWithGenerics() throws IOException {
+		KotlinSourceCode sourceCode = new KotlinSourceCode();
+		KotlinCompilationUnit compilationUnit = sourceCode.createCompilationUnit("com.example", "Test");
+		KotlinTypeDeclaration test = compilationUnit.createTypeDeclaration("Test");
+		test.addPropertyDeclaration(KotlinPropertyDeclaration.var("testString")
+			.modifiers(KotlinModifier.PUBLIC)
+			.returning("com.another.One<String>")
+			.empty());
+		String content = writeSingleTypeAsString(sourceCode, "com/example/Test.kt");
+		assertThat(content).isEqualToIgnoringWhitespace("""
+				package com.example
+
+				import com.another.One
+
+				class Test {
+
+				    var testString: One<String>
+
+				}
+				""");
+	}
+
+	@Test
+	void methodParameterWithGenerics() throws IOException {
+		KotlinSourceCode sourceCode = new KotlinSourceCode();
+		KotlinCompilationUnit compilationUnit = sourceCode.createCompilationUnit("com.example", "Test");
+		KotlinTypeDeclaration test = compilationUnit.createTypeDeclaration("Test");
+		test.addFunctionDeclaration(KotlinFunctionDeclaration.function("trim")
+			.returning("java.lang.String")
+			.modifiers(KotlinModifier.PUBLIC)
+			.parameters(Parameter.of("value", "com.another.One<String>"))
+			.body(CodeBlock.ofStatement("return value.trim()")));
+		String content = writeSingleTypeAsString(sourceCode, "com/example/Test.kt");
+		assertThat(content).isEqualToIgnoringWhitespace("""
+				package com.example
+
+				import com.another.One
+
+				class Test {
+
+				    fun trim(value: One<String>): String {
+				        return value.trim()
+				    }
+
+				}
+				""");
+	}
+
+	@Test
+	void methodReturningGenerics() throws IOException {
+		KotlinSourceCode sourceCode = new KotlinSourceCode();
+		KotlinCompilationUnit compilationUnit = sourceCode.createCompilationUnit("com.example", "Test");
+		KotlinTypeDeclaration test = compilationUnit.createTypeDeclaration("Test");
+		test.addFunctionDeclaration(KotlinFunctionDeclaration.function("trim")
+			.returning("com.another.One<String>")
+			.modifiers(KotlinModifier.PUBLIC)
+			.parameters(Parameter.of("value", String.class))
+			.body(CodeBlock.ofStatement("return One<String>()")));
+		String content = writeSingleTypeAsString(sourceCode, "com/example/Test.kt");
+		assertThat(content).isEqualToIgnoringWhitespace("""
+				package com.example
+
+				import com.another.One
+
+				class Test {
+
+				    fun trim(value: String): One<String> {
+				        return One<String>()
+				    }
+
+				}
+				""");
+	}
+
 	private List<String> writeSingleType(KotlinSourceCode sourceCode, String location) throws IOException {
 		Path source = writeSourceCode(sourceCode).resolve(location);
 		try (InputStream stream = Files.newInputStream(source)) {
 			String[] lines = StreamUtils.copyToString(stream, StandardCharsets.UTF_8).split("\\r?\\n");
 			return Arrays.asList(lines);
 		}
+	}
+
+	private String writeSingleTypeAsString(KotlinSourceCode sourceCode, String location) throws IOException {
+		Path source = writeSourceCode(sourceCode).resolve(location);
+		return Files.readString(source, StandardCharsets.UTF_8);
 	}
 
 	private Path writeSourceCode(KotlinSourceCode sourceCode) throws IOException {

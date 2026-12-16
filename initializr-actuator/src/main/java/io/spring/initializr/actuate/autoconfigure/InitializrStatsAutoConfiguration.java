@@ -1,22 +1,9 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.actuate.autoconfigure;
-
-import java.util.Collections;
 
 import io.spring.initializr.actuate.stat.ProjectGenerationStatPublisher;
 import io.spring.initializr.actuate.stat.ProjectRequestDocumentFactory;
@@ -28,17 +15,17 @@ import org.springframework.boot.autoconfigure.condition.ConditionOutcome;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.SpringBootCondition;
-import org.springframework.boot.autoconfigure.web.client.RestTemplateAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ConditionContext;
 import org.springframework.context.annotation.Conditional;
+import org.springframework.core.retry.RetryPolicy;
+import org.springframework.core.retry.RetryTemplate;
 import org.springframework.core.type.AnnotatedTypeMetadata;
-import org.springframework.retry.backoff.ExponentialBackOffPolicy;
-import org.springframework.retry.policy.SimpleRetryPolicy;
-import org.springframework.retry.support.RetryTemplate;
 import org.springframework.util.StringUtils;
+import org.springframework.util.backoff.ExponentialBackOff;
+import org.springframework.web.client.RestClient;
 
 /**
  * {@link org.springframework.boot.autoconfigure.EnableAutoConfiguration
@@ -46,7 +33,7 @@ import org.springframework.util.StringUtils;
  *
  * @author Stephane Nicoll
  */
-@AutoConfiguration(after = RestTemplateAutoConfiguration.class,
+@AutoConfiguration(after = RestClientAutoConfiguration.class,
 		afterName = "io.spring.initializr.web.autoconfigure.InitializrAutoConfiguration")
 @EnableConfigurationProperties(StatsProperties.class)
 @Conditional(InitializrStatsAutoConfiguration.ElasticUriCondition.class)
@@ -60,22 +47,18 @@ class InitializrStatsAutoConfiguration {
 
 	@Bean
 	@ConditionalOnBean(InitializrMetadataProvider.class)
-	ProjectGenerationStatPublisher projectRequestStatHandler(RestTemplateBuilder restTemplateBuilder) {
+	ProjectGenerationStatPublisher projectRequestStatHandler(RestClient.Builder restClientBuilder) {
 		return new ProjectGenerationStatPublisher(new ProjectRequestDocumentFactory(), this.statsProperties,
-				restTemplateBuilder, statsRetryTemplate());
+				restClientBuilder, statsRetryTemplate());
 	}
 
 	@Bean
 	@ConditionalOnMissingBean(name = "statsRetryTemplate")
 	RetryTemplate statsRetryTemplate() {
 		RetryTemplate retryTemplate = new RetryTemplate();
-		ExponentialBackOffPolicy backOffPolicy = new ExponentialBackOffPolicy();
-		backOffPolicy.setInitialInterval(3000L);
-		backOffPolicy.setMultiplier(3);
-		SimpleRetryPolicy retryPolicy = new SimpleRetryPolicy(this.statsProperties.getElastic().getMaxAttempts(),
-				Collections.singletonMap(Exception.class, true));
-		retryTemplate.setBackOffPolicy(backOffPolicy);
-		retryTemplate.setRetryPolicy(retryPolicy);
+		ExponentialBackOff backOff = new ExponentialBackOff(3000L, 3);
+		backOff.setMaxAttempts(this.statsProperties.getElastic().getMaxAttempts());
+		retryTemplate.setRetryPolicy(RetryPolicy.builder().backOff(backOff).build());
 		return retryTemplate;
 	}
 

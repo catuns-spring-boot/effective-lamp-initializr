@@ -1,44 +1,41 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.actuate.autoconfigure;
 
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
 
 import io.spring.initializr.actuate.stat.ProjectGenerationStatPublisher;
+import io.spring.initializr.generator.test.InitializrMetadataTestBuilder;
+import io.spring.initializr.metadata.InitializrMetadata;
 import io.spring.initializr.metadata.InitializrMetadataProvider;
 import io.spring.initializr.web.autoconfigure.InitializrAutoConfiguration;
+import io.spring.initializr.web.project.ProjectGeneratedEvent;
+import io.spring.initializr.web.project.WebProjectRequest;
 import org.junit.jupiter.api.Test;
 
-import org.springframework.beans.DirectFieldAccessor;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
-import org.springframework.boot.autoconfigure.web.client.RestTemplateAutoConfiguration;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
+import org.springframework.boot.restclient.RestClientCustomizer;
+import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.boot.web.client.RestTemplateCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpMethod;
+import org.springframework.core.retry.RetryPolicy;
+import org.springframework.core.retry.RetryTemplate;
+import org.springframework.http.HttpRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.client.ClientHttpRequestExecution;
+import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.ClientHttpResponse;
-import org.springframework.retry.backoff.ExponentialBackOffPolicy;
-import org.springframework.retry.support.RetryTemplate;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.client.ResponseErrorHandler;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.mock.http.client.MockClientHttpResponse;
+import org.springframework.util.backoff.BackOff;
+import org.springframework.util.backoff.ExponentialBackOff;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -53,7 +50,7 @@ class InitializrStatsAutoConfigurationTests {
 
 	private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
 		.withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration.class, InitializrAutoConfiguration.class,
-				RestTemplateAutoConfiguration.class, InitializrStatsAutoConfiguration.class));
+				RestClientAutoConfiguration.class, InitializrStatsAutoConfiguration.class));
 
 	@Test
 	void autoConfigRegistersProjectGenerationStatPublisher() {
@@ -74,22 +71,26 @@ class InitializrStatsAutoConfigurationTests {
 			.run((context) -> {
 				assertThat(context).hasSingleBean(RetryTemplate.class);
 				RetryTemplate retryTemplate = context.getBean(RetryTemplate.class);
-				ExponentialBackOffPolicy backOffPolicy = (ExponentialBackOffPolicy) ReflectionTestUtils
-					.getField(retryTemplate, "backOffPolicy");
-				assertThat(backOffPolicy.getMultiplier()).isEqualTo(10);
+				RetryPolicy retryPolicy = retryTemplate.getRetryPolicy();
+				BackOff backOff = retryPolicy.getBackOff();
+				assertThat(backOff).isInstanceOf(ExponentialBackOff.class);
+				ExponentialBackOff exponentialBackOff = (ExponentialBackOff) backOff;
+				assertThat(exponentialBackOff.getMultiplier()).isEqualTo(10);
 			});
 	}
 
 	@Test
-	void customRestTemplateBuilderIsUsed() {
-		this.contextRunner.withUserConfiguration(CustomRestTemplateConfiguration.class)
+	void customRestClientBuilderIsUsed() {
+		this.contextRunner.withUserConfiguration(CustomRestClientConfiguration.class)
 			.withPropertyValues("initializr.stats.elastic.uri=http://localhost:9200")
 			.run((context) -> {
-				assertThat(context).hasSingleBean(ProjectGenerationStatPublisher.class);
-				RestTemplate restTemplate = (RestTemplate) new DirectFieldAccessor(
-						context.getBean(ProjectGenerationStatPublisher.class))
-					.getPropertyValue("restTemplate");
-				assertThat(restTemplate.getErrorHandler()).isSameAs(CustomRestTemplateConfiguration.errorHandler);
+				InitializrMetadata metadata = InitializrMetadataTestBuilder.withDefaults().build();
+				WebProjectRequest request = new WebProjectRequest();
+				request.initialize(metadata);
+				context.getBean(ProjectGenerationStatPublisher.class)
+					.handleEvent(new ProjectGeneratedEvent(request, metadata));
+				assertThat(context.getBean(RecordingInterceptor.class).uris)
+					.containsExactly(URI.create("http://localhost:9200/initializr/_doc/"));
 			});
 	}
 
@@ -110,9 +111,9 @@ class InitializrStatsAutoConfigurationTests {
 		@Bean
 		RetryTemplate statsRetryTemplate() {
 			RetryTemplate retryTemplate = new RetryTemplate();
-			ExponentialBackOffPolicy backOffPolicy = new ExponentialBackOffPolicy();
-			backOffPolicy.setMultiplier(10);
-			retryTemplate.setBackOffPolicy(backOffPolicy);
+			retryTemplate.setRetryPolicy(RetryPolicy.builder()
+				.backOff(new ExponentialBackOff(ExponentialBackOff.DEFAULT_INITIAL_INTERVAL, 10))
+				.build());
 			return retryTemplate;
 		}
 
@@ -130,22 +131,32 @@ class InitializrStatsAutoConfigurationTests {
 
 	@Configuration
 	@Import(InfrastructureConfiguration.class)
-	static class CustomRestTemplateConfiguration {
-
-		private static final ResponseErrorHandler errorHandler = new ResponseErrorHandler() {
-			@Override
-			public boolean hasError(ClientHttpResponse response) {
-				return false;
-			}
-
-			@Override
-			public void handleError(URI url, HttpMethod method, ClientHttpResponse response) {
-			}
-		};
+	static class CustomRestClientConfiguration {
 
 		@Bean
-		RestTemplateCustomizer testRestTemplateCustomizer() {
-			return (b) -> b.setErrorHandler(errorHandler);
+		RecordingInterceptor recordingInterceptor() {
+			return new RecordingInterceptor();
+		}
+
+		@Bean
+		RestClientCustomizer testRestClientCustomizer(RecordingInterceptor interceptor) {
+			return (builder) -> builder.requestInterceptor(interceptor);
+		}
+
+	}
+
+	/**
+	 * Records request URIs and short-circuits with {@code 201 Created}, so no Elastic
+	 * instance is needed.
+	 */
+	static class RecordingInterceptor implements ClientHttpRequestInterceptor {
+
+		private final List<URI> uris = new ArrayList<>();
+
+		@Override
+		public ClientHttpResponse intercept(HttpRequest request, byte[] body, ClientHttpRequestExecution execution) {
+			this.uris.add(request.getURI());
+			return new MockClientHttpResponse(new byte[0], HttpStatus.CREATED);
 		}
 
 	}

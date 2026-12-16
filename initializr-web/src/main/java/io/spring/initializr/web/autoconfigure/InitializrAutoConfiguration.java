@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.autoconfigure;
@@ -47,17 +36,17 @@ import io.spring.initializr.web.project.ProjectRequestPlatformVersionTransformer
 import io.spring.initializr.web.support.DefaultDependencyMetadataProvider;
 import io.spring.initializr.web.support.DefaultInitializrMetadataProvider;
 import io.spring.initializr.web.support.InitializrMetadataUpdateStrategy;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
-import org.springframework.boot.autoconfigure.cache.JCacheManagerCustomizer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
-import org.springframework.boot.autoconfigure.web.client.RestTemplateAutoConfiguration;
+import org.springframework.boot.cache.autoconfigure.JCacheManagerCustomizer;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.support.NoOpCache;
@@ -74,7 +63,7 @@ import org.springframework.core.env.Environment;
  *
  * @author Stephane Nicoll
  */
-@AutoConfiguration(after = { JacksonAutoConfiguration.class, RestTemplateAutoConfiguration.class })
+@AutoConfiguration(after = JacksonAutoConfiguration.class)
 @EnableConfigurationProperties(InitializrProperties.class)
 public class InitializrAutoConfiguration {
 
@@ -99,7 +88,7 @@ public class InitializrAutoConfiguration {
 				determineCache(environment, cacheManager.getIfAvailable()));
 	}
 
-	private Cache determineCache(Environment environment, CacheManager cacheManager) {
+	private @Nullable Cache determineCache(Environment environment, @Nullable CacheManager cacheManager) {
 		if (cacheManager != null) {
 			Binder binder = Binder.get(environment);
 			boolean cache = binder.bind("spring.mustache.cache", Boolean.class).orElse(true);
@@ -197,8 +186,8 @@ public class InitializrAutoConfiguration {
 		public void customize(javax.cache.CacheManager cacheManager) {
 			createMissingCache(cacheManager, "initializr.metadata",
 					() -> config().setExpiryPolicyFactory(CreatedExpiryPolicy.factoryOf(Duration.TEN_MINUTES)));
-			createMissingCache(cacheManager, "initializr.dependency-metadata", this::config);
-			createMissingCache(cacheManager, "initializr.project-resources", this::config);
+			createMissingCache(cacheManager, "initializr.dependency-metadata",
+					() -> config().setExpiryPolicyFactory(CreatedExpiryPolicy.factoryOf(Duration.TEN_MINUTES)));
 			createMissingCache(cacheManager, "initializr.templates", this::config);
 		}
 

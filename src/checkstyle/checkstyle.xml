@@ -4,10 +4,9 @@
 		"https://checkstyle.org/dtds/configuration_1_3.dtd">
 <module name="com.puppycrawl.tools.checkstyle.Checker">
 	<module name="io.spring.javaformat.checkstyle.SpringChecks">
-		<property name="headerCopyrightPattern" value="2012 - present"/>
+		<property name="headerFile" value="${main.basedir}/src/checkstyle/header.txt"/>
 	</module>
 	<module name="com.puppycrawl.tools.checkstyle.TreeWalker">
-		<module name="io.spring.javaformat.checkstyle.check.SpringJUnit5Check" />
 		<module name="com.puppycrawl.tools.checkstyle.checks.imports.ImportControlCheck">
 			<property name="file"
 					  value="${main.basedir}/src/checkstyle/import-control.xml"/>
@@ -22,5 +21,11 @@
 			<property name="ignoreComments" value="true"/>
 		</module>
 		<module name="io.spring.javaformat.checkstyle.check.SpringJUnit5Check"/>
+		<module name="com.puppycrawl.tools.checkstyle.checks.javadoc.MissingJavadocMethodCheck">
+			<property name="scope" value="protected"/>
+			<property name="allowMissingPropertyJavadoc" value="true"/>
+			<property name="allowedAnnotations" value="Override,Bean"/>
+			<property name="tokens" value="METHOD_DEF"/>
+		</module>
 	</module>
 </module>

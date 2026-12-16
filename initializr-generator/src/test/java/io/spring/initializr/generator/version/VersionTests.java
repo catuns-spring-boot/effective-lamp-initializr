@@ -1,28 +1,18 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.version;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import io.spring.initializr.generator.version.Version.Format;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -136,7 +126,7 @@ class VersionTests {
 			.map(this::parse)
 			.sorted()
 			.map(Version::toString)
-			.collect(Collectors.toList());
+			.toList();
 		assertThat(sortedVersions).containsExactly("2.3.0.M1", "2.3.0.M2", "2.3.0.RC1", "2.3.0.RC2",
 				"2.3.0.BUILD-SNAPSHOT", "2.3.0.RELEASE");
 	}
@@ -148,7 +138,7 @@ class VersionTests {
 			.map(this::parse)
 			.sorted()
 			.map(Version::toString)
-			.collect(Collectors.toList());
+			.toList();
 		assertThat(sortedVersions).containsExactly("2.3.0-M1", "2.3.0-M2", "2.3.0-RC1", "2.3.0-RC2", "2.3.0-SNAPSHOT",
 				"2.3.0");
 	}
@@ -160,7 +150,7 @@ class VersionTests {
 			.map(this::parse)
 			.sorted()
 			.map(Version::toString)
-			.collect(Collectors.toList());
+			.toList();
 		assertThat(sortedVersions).containsExactly("2020.0.0-M1", "2020.0.0-M2", "2020.0.0-RC1", "2020.0.0-RC2",
 				"2020.0.0-SNAPSHOT", "2020.0.0");
 	}
@@ -211,6 +201,18 @@ class VersionTests {
 	void formatNoQualifierToV2() {
 		Version version = Version.parse("1.2.0");
 		assertThat(version.format(Format.V2)).hasToString("1.2.0");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "1.2.0", "1.2.0.RELEASE" })
+	void isGeneralAvailabilityWithGaVersion(String text) {
+		assertThat(Version.parse(text).isGeneralAvailability()).isTrue();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "1.2.0-M1", "1.2.0.RC1", "1.2.0-SNAPSHOT", "1.2.0.BUILD-SNAPSHOT" })
+	void isGeneralAvailabilityWithPreReleaseVersion(String text) {
+		assertThat(Version.parse(text).isGeneralAvailability()).isFalse();
 	}
 
 	private Version parse(String text) {

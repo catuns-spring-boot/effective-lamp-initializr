@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.buildsystem;
@@ -22,6 +11,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import io.spring.initializr.generator.version.VersionReference;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.util.Assert;
 
@@ -37,13 +27,13 @@ public class Dependency {
 
 	private final String artifactId;
 
-	private final VersionReference version;
+	private final @Nullable VersionReference version;
 
-	private final DependencyScope scope;
+	private final @Nullable DependencyScope scope;
 
-	private final String classifier;
+	private final @Nullable String classifier;
 
-	private final String type;
+	private final @Nullable String type;
 
 	private final Set<Exclusion> exclusions;
 
@@ -98,7 +88,7 @@ public class Dependency {
 	 * dependency whose version is expected to be provided by dependency management.
 	 * @return the version reference or {@code null}
 	 */
-	public VersionReference getVersion() {
+	public @Nullable VersionReference getVersion() {
 		return this.version;
 	}
 
@@ -106,7 +96,7 @@ public class Dependency {
 	 * The {@link DependencyScope scope} of the dependency.
 	 * @return the scope
 	 */
-	public DependencyScope getScope() {
+	public @Nullable DependencyScope getScope() {
 		return this.scope;
 	}
 
@@ -114,7 +104,7 @@ public class Dependency {
 	 * The classifier of this dependency. Can be {@code null}
 	 * @return the classifier or {@code null}
 	 */
-	public String getClassifier() {
+	public @Nullable String getClassifier() {
 		return this.classifier;
 	}
 
@@ -123,7 +113,7 @@ public class Dependency {
 	 * should be used (i.e. {@code jar}).
 	 * @return the type or {@code null}
 	 */
-	public String getType() {
+	public @Nullable String getType() {
 		return this.type;
 	}
 
@@ -147,13 +137,13 @@ public class Dependency {
 
 		private String artifactId;
 
-		private VersionReference version;
+		private @Nullable VersionReference version;
 
-		private DependencyScope scope;
+		private @Nullable DependencyScope scope;
 
-		private String type;
+		private @Nullable String type;
 
-		private String classifier;
+		private @Nullable String classifier;
 
 		private Set<Exclusion> exclusions = new LinkedHashSet<>();
 
@@ -162,51 +152,100 @@ public class Dependency {
 			this.artifactId = artifactId;
 		}
 
+		/**
+		 * Set the group ID of the dependency.
+		 * @param groupId the group ID
+		 * @return this for method chaining
+		 */
 		public B groupId(String groupId) {
 			this.groupId = groupId;
 			return self();
 		}
 
+		/**
+		 * Set the artifact ID of the dependency.
+		 * @param artifactId the artifact ID
+		 * @return this for method chaining
+		 */
 		public B artifactId(String artifactId) {
 			this.artifactId = artifactId;
 			return self();
 		}
 
-		public B version(VersionReference version) {
+		/**
+		 * Set the version of the dependency.
+		 * @param version the version
+		 * @return this for method chaining
+		 */
+		public B version(@Nullable VersionReference version) {
 			this.version = version;
 			return self();
 		}
 
-		public B scope(DependencyScope scope) {
+		/**
+		 * Set the scope of the dependency.
+		 * @param scope the scope
+		 * @return this for method chaining
+		 */
+		public B scope(@Nullable DependencyScope scope) {
 			this.scope = scope;
 			return self();
 		}
 
-		public B classifier(String classifier) {
+		/**
+		 * Set the classifier of the dependency.
+		 * @param classifier the classifier
+		 * @return this for method chaining
+		 */
+		public B classifier(@Nullable String classifier) {
 			this.classifier = classifier;
 			return self();
 		}
 
-		public B type(String type) {
+		/**
+		 * Set the type of the dependency.
+		 * @param type the type
+		 * @return this for method chaining
+		 */
+		public B type(@Nullable String type) {
 			this.type = type;
 			return self();
 		}
 
+		/**
+		 * Set the exclusions of the dependency.
+		 * @param exclusions the exclusions
+		 * @return this for method chaining
+		 */
 		public B exclusions(Exclusion... exclusions) {
 			this.exclusions = new LinkedHashSet<>(Arrays.asList(exclusions));
 			return self();
 		}
 
-		public B exclusions(Set<Exclusion> exclusions) {
+		/**
+		 * Set the exclusions of the dependency.
+		 * @param exclusions the exclusions, or {@code null} to remove all exclusions
+		 * @return this for method chaining
+		 */
+		public B exclusions(@Nullable Set<Exclusion> exclusions) {
 			this.exclusions = (exclusions != null) ? new LinkedHashSet<>(exclusions) : new LinkedHashSet<>();
 			return self();
 		}
 
+		/**
+		 * Return this builder.
+		 * @return this builder
+		 */
 		@SuppressWarnings("unchecked")
 		protected B self() {
 			return (B) this;
 		}
 
+		/**
+		 * Initialize this builder with the state of the given dependency.
+		 * @param dependency the dependency to copy the state from
+		 * @return this for method chaining
+		 */
 		protected B initialize(Dependency dependency) {
 			version(dependency.getVersion()).scope(dependency.getScope())
 				.classifier(dependency.getClassifier())
@@ -235,8 +274,8 @@ public class Dependency {
 		private final String artifactId;
 
 		public Exclusion(String groupId, String artifactId) {
-			Assert.hasText(groupId, "GroupId must not be null");
-			Assert.hasText(groupId, "ArtifactId must not be null");
+			Assert.hasText(groupId, "'groupId' must not be empty");
+			Assert.hasText(artifactId, "'artifactId' must not be empty");
 			this.groupId = groupId;
 			this.artifactId = artifactId;
 		}
@@ -250,7 +289,7 @@ public class Dependency {
 		}
 
 		@Override
-		public boolean equals(Object o) {
+		public boolean equals(@Nullable Object o) {
 			if (this == o) {
 				return true;
 			}

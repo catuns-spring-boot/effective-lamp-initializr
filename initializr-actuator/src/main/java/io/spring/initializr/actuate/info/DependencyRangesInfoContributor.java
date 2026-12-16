@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.actuate.info;
@@ -23,9 +12,11 @@ import io.spring.initializr.generator.version.Version;
 import io.spring.initializr.generator.version.VersionRange;
 import io.spring.initializr.metadata.Dependency;
 import io.spring.initializr.metadata.InitializrMetadataProvider;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.boot.actuate.info.Info;
 import org.springframework.boot.actuate.info.InfoContributor;
+import org.springframework.util.Assert;
 import org.springframework.util.ObjectUtils;
 
 /**
@@ -56,6 +47,7 @@ public class DependencyRangesInfoContributor implements InfoContributor {
 	}
 
 	private void contribute(Map<String, Object> details, Dependency dependency) {
+		String id = dependency.getId();
 		if (!ObjectUtils.isEmpty(dependency.getMappings())) {
 			Map<String, VersionRange> dep = new LinkedHashMap<>();
 			dependency.getMappings().forEach((it) -> {
@@ -68,30 +60,33 @@ public class DependencyRangesInfoContributor implements InfoContributor {
 					boolean openRange = dep.values().stream().anyMatch((v) -> v.getHigherVersion() == null);
 					if (!openRange) {
 						Version higher = getHigher(dep);
+						Assert.state(higher != null, "'higher' must not be null");
 						dep.put("managed", new VersionRange(higher));
 					}
 				}
 				Map<String, Object> depInfo = new LinkedHashMap<>();
 				dep.forEach((k, r) -> depInfo.put(k, "Spring Boot " + r));
-				details.put(dependency.getId(), depInfo);
+				Assert.state(id != null, "'id' must not be null");
+				details.put(id, depInfo);
 			}
 		}
 		else if (dependency.getVersion() != null && dependency.getRange() != null) {
 			Map<String, Object> dep = new LinkedHashMap<>();
 			String requirement = "Spring Boot " + dependency.getRange();
 			dep.put(dependency.getVersion(), requirement);
-			details.put(dependency.getId(), dep);
+			Assert.state(id != null, "'id' must not be null");
+			details.put(id, dep);
 		}
 	}
 
-	private Version getHigher(Map<String, VersionRange> dep) {
+	private @Nullable Version getHigher(Map<String, VersionRange> dep) {
 		Version higher = null;
 		for (VersionRange versionRange : dep.values()) {
 			Version candidate = versionRange.getHigherVersion();
 			if (higher == null) {
 				higher = candidate;
 			}
-			else if (candidate.compareTo(higher) > 0) {
+			else if (candidate != null && candidate.compareTo(higher) > 0) {
 				higher = candidate;
 			}
 		}

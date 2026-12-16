@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.project;
@@ -48,8 +37,12 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -93,6 +86,7 @@ class ProjectGenerationInvokerTests {
 		assertThat(new ProjectStructure(result.getRootDirectory())).hasMavenBuild();
 		Map<Path, List<Path>> tempFiles = (Map<Path, List<Path>>) ReflectionTestUtils.getField(this.invoker,
 				"temporaryFiles");
+		assertThat(tempFiles).isNotNull();
 		assertThat(tempFiles.get(result.getRootDirectory())).contains(result.getRootDirectory());
 		verifyProjectSuccessfulEventFor(request);
 	}
@@ -102,12 +96,9 @@ class ProjectGenerationInvokerTests {
 		WebProjectRequest request = new WebProjectRequest();
 		request.initialize(metadata);
 		request.setType("foo-bar");
-		try {
-			this.invoker.invokeProjectStructureGeneration(request);
-		}
-		catch (Exception ex) {
-			verifyProjectFailedEventFor(request, ex);
-		}
+		assertThatExceptionOfType(InvalidProjectRequestException.class)
+			.isThrownBy(() -> this.invoker.invokeProjectStructureGeneration(request))
+			.satisfies((ex) -> verifyProjectFailedEventFor(request, ex));
 	}
 
 	@Test
@@ -117,14 +108,29 @@ class ProjectGenerationInvokerTests {
 		request.initialize(metadata);
 		byte[] bytes = this.invoker.invokeBuildGeneration(request);
 		String content = new String(bytes);
-		new MavenBuildAssert(content).hasGroupId(request.getGroupId())
-			.hasArtifactId(request.getArtifactId())
-			.hasVersion(request.getVersion())
+		assertThat(content).isNotNull();
+		String groupId = request.getGroupId();
+		assertThat(groupId).isNotNull();
+		String artifactId = request.getArtifactId();
+		assertThat(artifactId).isNotNull();
+		String version = request.getVersion();
+		assertThat(version).isNotNull();
+		String name = request.getName();
+		assertThat(name).isNotNull();
+		String description = request.getDescription();
+		assertThat(description).isNotNull();
+		String javaVersion = request.getJavaVersion();
+		assertThat(javaVersion).isNotNull();
+		String bootVersion = request.getBootVersion();
+		assertThat(bootVersion).isNotNull();
+		new MavenBuildAssert(content).hasGroupId(groupId)
+			.hasArtifactId(artifactId)
+			.hasVersion(version)
 			.doesNotHaveNode("/project/packaging")
-			.hasName(request.getName())
-			.hasDescription(request.getDescription())
-			.hasProperty("java.version", request.getJavaVersion())
-			.hasParent("org.springframework.boot", "spring-boot-starter-parent", request.getBootVersion());
+			.hasName(name)
+			.hasDescription(description)
+			.hasProperty("java.version", javaVersion)
+			.hasParent("org.springframework.boot", "spring-boot-starter-parent", bootVersion);
 		verifyProjectSuccessfulEventFor(request);
 	}
 
@@ -136,8 +142,12 @@ class ProjectGenerationInvokerTests {
 		request.setJavaVersion("17");
 		byte[] bytes = this.invoker.invokeBuildGeneration(request);
 		String content = new String(bytes);
-		new GroovyDslGradleBuildAssert(content).hasVersion(request.getVersion())
-			.hasPlugin("org.springframework.boot", request.getBootVersion())
+		String version = request.getVersion();
+		assertThat(version).isNotNull();
+		String bootVersion = request.getBootVersion();
+		assertThat(bootVersion).isNotNull();
+		new GroovyDslGradleBuildAssert(content).hasVersion(version)
+			.hasPlugin("org.springframework.boot", bootVersion)
 			.hasToolchainForJava("17");
 		verifyProjectSuccessfulEventFor(request);
 	}
@@ -147,12 +157,9 @@ class ProjectGenerationInvokerTests {
 		WebProjectRequest request = new WebProjectRequest();
 		request.initialize(metadata);
 		request.setType("foo-bar");
-		try {
-			this.invoker.invokeBuildGeneration(request);
-		}
-		catch (Exception ex) {
-			verifyProjectFailedEventFor(request, ex);
-		}
+		assertThatExceptionOfType(InvalidProjectRequestException.class)
+			.isThrownBy(() -> this.invoker.invokeBuildGeneration(request))
+			.satisfies((ex) -> verifyProjectFailedEventFor(request, ex));
 	}
 
 	@Test
@@ -164,6 +171,7 @@ class ProjectGenerationInvokerTests {
 		assertThat(distributionFile.toString()).isEqualTo(tempDir + ".zip");
 		Map<Path, List<Path>> tempFiles = (Map<Path, List<Path>>) ReflectionTestUtils.getField(this.invoker,
 				"temporaryFiles");
+		assertThat(tempFiles).isNotNull();
 		assertThat(tempFiles.get(tempDir)).contains(distributionFile);
 	}
 
@@ -195,6 +203,27 @@ class ProjectGenerationInvokerTests {
 		assertThat(result.getRootDirectory()).isSameAs(directory);
 		assertThat(result.getRootDirectory()).isEmptyDirectory();
 		verifyProjectSuccessfulEventFor(webRequest);
+	}
+
+	@Test
+	void invokeProjectStructureGenerationWhenEventPublishingFailsDeletesProjectRoot(@TempDir Path tempDir) {
+		WebProjectRequest request = new WebProjectRequest();
+		request.initialize(metadata);
+		request.setType("maven-project");
+		Path root = tempDir.resolve("project");
+		ApplicationEventPublisher failingPublisher = mock(ApplicationEventPublisher.class);
+		willThrow(new IllegalStateException("Simulated failure")).given(failingPublisher)
+			.publishEvent(any(ProjectGeneratedEvent.class));
+		ProjectGenerationInvoker<ProjectRequest> invoker = new ProjectGenerationInvoker<>(this.context,
+				failingPublisher, new DefaultProjectRequestToDescriptionConverter()) {
+			@Override
+			protected ProjectAssetGenerator<Path> getProjectAssetGenerator(ProjectDescription description) {
+				return (context) -> Files.createDirectory(root);
+			}
+		};
+		assertThatIllegalStateException().isThrownBy(() -> invoker.invokeProjectStructureGeneration(request))
+			.withMessage("Simulated failure");
+		assertThat(root).doesNotExist();
 	}
 
 	private void setupContext() {

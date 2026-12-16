@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.buildsystem.gradle;
@@ -21,6 +10,7 @@ import java.util.List;
 
 import io.spring.initializr.generator.buildsystem.BuildSettings;
 import io.spring.initializr.generator.buildsystem.Dependency;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Gradle-specific {@linkplain BuildSettings build settings}.
@@ -29,11 +19,11 @@ import io.spring.initializr.generator.buildsystem.Dependency;
  */
 public class GradleBuildSettings extends BuildSettings {
 
-	private final String sourceCompatibility;
+	private final @Nullable String sourceCompatibility;
 
 	private final List<PluginMapping> pluginMappings;
 
-	private final String description;
+	private final @Nullable String description;
 
 	protected GradleBuildSettings(Builder builder) {
 		super(builder);
@@ -46,7 +36,7 @@ public class GradleBuildSettings extends BuildSettings {
 	 * Return the java version compatibility to use when compiling Java source.
 	 * @return the java version to use for source.
 	 */
-	public String getSourceCompatibility() {
+	public @Nullable String getSourceCompatibility() {
 		return this.sourceCompatibility;
 	}
 
@@ -62,7 +52,7 @@ public class GradleBuildSettings extends BuildSettings {
 	 * Return a human-readable description of the project.
 	 * @return the description of the project or {@code null}
 	 */
-	public String getDescription() {
+	public @Nullable String getDescription() {
 		return this.description;
 	}
 
@@ -71,18 +61,18 @@ public class GradleBuildSettings extends BuildSettings {
 	 */
 	public static class Builder extends BuildSettings.Builder<Builder> {
 
-		private String sourceCompatibility;
+		private @Nullable String sourceCompatibility;
 
 		private final List<PluginMapping> pluginMappings = new ArrayList<>();
 
-		private String description;
+		private @Nullable String description;
 
 		/**
 		 * Set the java version compatibility to use when compiling Java source.
 		 * @param sourceCompatibility java version compatibility
 		 * @return this for method chaining
 		 */
-		public Builder sourceCompatibility(String sourceCompatibility) {
+		public Builder sourceCompatibility(@Nullable String sourceCompatibility) {
 			this.sourceCompatibility = sourceCompatibility;
 			return self();
 		}
@@ -107,7 +97,7 @@ public class GradleBuildSettings extends BuildSettings {
 		 * @param description the description of the project
 		 * @return this for method chaining
 		 */
-		public Builder description(String description) {
+		public Builder description(@Nullable String description) {
 			this.description = description;
 			return this;
 		}

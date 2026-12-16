@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.spring.container.docker.compose;
@@ -51,9 +40,10 @@ class ComposeHelpDocumentCustomizerTests {
 	@Test
 	void addsDockerComposeSection() throws IOException {
 		this.dockerComposeFile.services()
-			.add("test2", (service) -> service.imageAndTag("image-2:4.5.6").imageWebsite("https:/example.com/image-2"));
+			.add("test2",
+					(service) -> service.imageAndTag("image-2:4.5.6").imageWebsite("https://example.com/image-2"));
 		this.dockerComposeFile.services()
-			.add("test", (service) -> service.imageAndTag("image-1:1.2.3").imageWebsite("https:/example.com/image-1"));
+			.add("test", (service) -> service.imageAndTag("image-1:1.2.3").imageWebsite("https://example.com/image-1"));
 		HelpDocument helpDocument = helpDocument();
 		this.customizer.customize(helpDocument);
 		assertThat(helpDocument.getSections()).hasSize(1);
@@ -66,8 +56,8 @@ class ComposeHelpDocumentCustomizerTests {
 				This project contains a Docker Compose file named `compose.yaml`.
 				In this file, the following services have been defined:
 
-				* test: [`image-1:1.2.3`](https:/example.com/image-1)
-				* test2: [`image-2:4.5.6`](https:/example.com/image-2)
+				* test: [`image-1:1.2.3`](https://example.com/image-1)
+				* test2: [`image-2:4.5.6`](https://example.com/image-2)
 
 				Please review the tags of the used images and set them to the same as you're running in production.""");
 	}

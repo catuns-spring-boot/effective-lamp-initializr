@@ -67,14 +67,19 @@ which means that for every project that is generated, the context only contains
 configuration and components relevant to that particular project. Candidate components for
 a `ProjectGenerationContext` are defined in `@ProjectGenerationConfiguration`-annotated
 configuration classes. These configuration classes are imported automatically if they are
-registered in `META-INF/spring.factories`, as shown in the following example:
+registered in
+`META-INF/spring/io.spring.initializr.generator.project.ProjectGenerationConfiguration.imports`,
+one fully qualified class name per line, as shown in the following example:
 
 [indent=0]
 ----
-io.spring.initializr.generator.project.ProjectGenerationConfiguration=\
-com.example.acme.build.BuildProjectGenerationConfiguration,\
+com.example.acme.build.BuildProjectGenerationConfiguration
 com.example.acme.code.SourceCodeProjectGenerationConfiguration
 ----
+
+NOTE: Registering configuration classes in `META-INF/spring.factories` under the
+`io.spring.initializr.generator.project.ProjectGenerationConfiguration` key is deprecated
+and will be removed in the future. Move those entries to the file above.
 
 Components that are added to the `ProjectGenerationContext` are generally made available
 using conditions. Using conditions avoids exposing beans that have to check if they have
@@ -106,11 +111,11 @@ include::{code-examples}/doc/generator/project/ProjectGeneratorSetupExample.java
 ----
 
 This creates a new `ProjectGenerator` that can use any bean of the application, register
-all contributors found in `META-INF/spring.factories` and also registers an additional
+all registered `@ProjectGenerationConfiguration` classes and also registers an additional
 `ProjectContributor` programmatically.
 
 `ProjectContributor` is the highest level interface one can implement to contribute assets
-to a a project. The `SampleContributor` registered above generates a `hello.txt` file at
+to a project. The `SampleContributor` registered above generates a `hello.txt` file at
 the root of the project structure, as shown below:
 
 [source,java,indent=0,subs="verbatim,quotes,attributes"]
@@ -128,6 +133,32 @@ beans and can be ordered using Spring's `Ordered` interface. A `ProjectDescripti
 bean is available for extensions that wish to know if an attribute of the original
 `ProjectDescription` was modified.
 
+A `ProjectDescriptionDiff` only reveals *that* an attribute changed, which leaves other
+extensions to guess *why*. To avoid such guesses, a `ProjectDescriptionCustomizer` can record
+the reason for a change it makes using the `ProjectDescriptionChanges` of the description, as
+shown below:
+
+[source,java,indent=0,subs="verbatim,quotes,attributes"]
+----
+include::{code-examples}/doc/generator/project/ProjectCustomizationExamples.java[tag=jvm-version-change-reason]
+----
+
+A reason is reported as-is, so it should be a self-contained sentence, and it must only be
+recorded if the attribute is actually changed. The default help document turns each recorded
+reason into a warning, that is a bullet point of the `Read Me First` section of `HELP.md`.
+As `HELP.md` is a Markdown document, a reason that is rendered by the default help document
+can use Markdown, typically to link to a page with more details.
+
+At most one reason is kept per attribute: if several customizers change the same attribute, only
+the reason of the last one is kept as it supersedes the previous ones. A reason should therefore
+describe the value that has been set and why, but not the value that has been replaced, as the
+latter may well be an intermediate value that no other component has seen.
+
+Each `MutableProjectDescription` has its own `ProjectDescriptionChanges`. Customizers are
+typically singletons of the parent application context and are therefore shared by concurrent
+project generations, so a customizer must always record against the description it is given and
+must never hold on to a `ProjectDescriptionChanges` instance.
+
 Once the description has been customized based on the available
 ``ProjectDescriptionCustomizer``s, the generator uses a `ProjectAssetGenerator` to
 generate the project assets. The `initializr-generator` module provides a default
@@ -136,7 +167,7 @@ directory structure using available `ProjectContributor` beans.
 
 While the default `ProjectAssetGenerator` uses the file system and invoke a particular set
 of components, it is possible to use the same `ProjectGenerator` instance with a custom
-implementation that focusses on something else entirely.
+implementation that focuses on something else entirely.
 
 
 
@@ -188,6 +219,20 @@ used to customize a project's `Build` and are ordered. For instance, if your ser
 requires you to add a certain plugin to the build, you can provide a `BuildCustomizer`
 that adds the plugin and the customizer will be called according to the order specified on
 it.
+
+Similarly, an `ApplicationPropertiesCustomizer` can contribute properties to the
+configuration files of the generated project, that is `application.properties` or
+`application.yaml` depending on the requested `ConfigurationFileFormat`. Properties added
+directly belong to the main source set and the default profile, `file` and `profile`
+address the other source sets and Spring profiles. Each combination is written to
++src/{sourceSet}/resources/application[-{profile}]+, with the extension of the requested
+format. Combinations without properties are skipped, except for the main source set and
+the default profile, which is always written:
+
+[source,java,indent=0]
+----
+include::{code-examples}/doc/generator/project/ProjectCustomizationExamples.java[tag=application-properties-customizer]
+----
 
 
 
@@ -413,8 +458,8 @@ implementation of that strategy that fetches the latest Spring Boot versions and
 the metadata to make sure a running instance using those conventions always get the latest
 available versions.
 
-If you are behind a proxy, or need to customize the `RestTemplate` that is used behind the
-scenes, you can define a `RestTemplateCustomizer` bean in your configuration. For more
+If you are behind a proxy, or need to customize the `RestClient` that is used behind the
+scenes, you can define a `RestClientCustomizer` bean in your configuration. For more
 details, {spring-boot-reference}/io/rest-client.html#io.rest-client.restclient.customization[check the
 documentation].
 
@@ -907,6 +952,29 @@ $ http https://localhost:8080/starter.zip dependencies==web,devtools \
 NOTE: `HTTPie` reads the same hint as the browser so it will store a `demo.zip` file in
 the current directory, with the same differences discussed above.
 
+The `bootVersion` parameter also accepts an abbreviated form, where the minor and patch
+numbers are either omitted or specified as `x`. The service then selects the latest
+generally available version that matches, ignoring milestones and snapshots. `4` and
+`4.x.x` both resolve to the latest generally available `4.x` version, and `4.0` and `4.0.x`
+both resolve to the latest generally available `4.0` version:
+
+[source]
+----
+$ curl -G http://localhost:8080/starter.zip -d bootVersion=4.0.x -o my-project.zip
+----
+
+The same forms are supported by the `/dependencies` endpoint.
+
+Only the trailing numbers can be replaced by `x`, and an abbreviated form cannot be
+combined with a qualifier. Values such as `4.x.3`, `4.0.x-M1` or `4.x.x-SNAPSHOT` are
+therefore rejected. Any other value is used as is, so `4.0.2-M1` selects that exact
+version.
+
+The request is rejected with a `400` response if no available version matches the
+abbreviated form, or if the version it resolves to is outside the platform compatibility
+range that the service is configured with. In the latter case, the error message refers to
+the resolved version rather than the abbreviated form that was requested.
+
 
 
 [[configuration-howto]]
@@ -1075,6 +1143,27 @@ If the `relativePath` is not specified, the pom is resolved from the repository.
 version of Spring Boot used for the project.
 
 
+
+[[howto-configure-service-url]]
+=== Configure the URL of the service
+The service metadata and the command-line help contain absolute links to the service, for
+instance `https://start.example.com/starter.zip`. By default, these links are derived from
+the current request, including the `Host` header and, if your application trusts them,
+`X-Forwarded-*` headers.
+
+To hardcode the URL of the service, use `service-url`:
+
+[source,yaml,indent=0]
+----
+    initializr:
+      env:
+        service-url: https://start.example.com
+----
+
+The value must be an absolute `http` or `https` URL, including the context path if any. A
+trailing `/` is removed. When `service-url` is set, `force-ssl` is ignored.
+
+
 [[howto-dependency-starter-flag]]
 === Make sure a regular dependency brings the base starter
 If a dependency does not stand on its own (and specifically if it does not depend on an
@@ -1139,6 +1228,15 @@ The following example shows how to map two versions of Kotlin based on the platf
 
 For a more advanced resolution, consider implementing a `KotlinVersionResolver` bean.
 
+To add or remove Kotlin compiler arguments, define a `KotlinCompilerArgsCustomizer` bean.
+The following example removes `-Xjsr305=strict` and enables context parameters for Kotlin
+2.2 and later:
+
+[source,java,indent=0]
+----
+include::{code-examples}/doc/generator/project/ProjectCustomizationExamples.java[tag=kotlin-compiler-args-customizer]
+----
+
 
 [[howto-platform-version-format]]
 === Configure platform version format
@@ -1177,9 +1275,11 @@ checking for the latest Spring Boot versions too often, you should enable cachin
 service.
 
 Spring Initializr has an auto-configuration for the requested caches if you are willing to
-use a JCache (JSR-107) implementation. By default, the service metadata cache is
-configured with an expiration policy that allows entries to remain in the cache for 10
-minutes.
+use a JCache (JSR-107) implementation. By default, the service metadata cache and the
+dependency metadata cache are configured with an expiration policy that allows entries to
+remain in the cache for 10 minutes.
+The caches don't have a max size by default — it is recommended that you configure the max
+size of the caches in your cache configuration.
 
 NOTE: The caches are created with an auto-configured `JCacheManagerCustomizer` with order `0` and only if they don't exist already.
 You can contribute a bean of the same type with a lower `@Order` to override some of the configuration to suit your specific needs.
@@ -1220,10 +1320,10 @@ one will require some configuration to get it working):
 |`initializr.metadata`
 |Cache the full metadata of the service. When the metadata expires, it is fully resolved
 again (which may include a network call to determine the latest platform versions). Adapt
-the expiration settings accordingly.
+the expiration settings accordingly. By default, entries expire after 10 minutes.
 
 |`initializr.dependency-metadata`
-|Cache dependency-specific metadata.
+|Cache dependency-specific metadata. By default, entries expire after 10 minutes.
 
 |`initializr.templates`
 |Cache templates that are used to generate projects.
