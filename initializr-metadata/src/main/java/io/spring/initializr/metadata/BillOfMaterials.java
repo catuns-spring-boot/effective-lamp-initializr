@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.metadata;
@@ -22,11 +11,13 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import io.spring.initializr.generator.version.InvalidVersionException;
 import io.spring.initializr.generator.version.Version;
 import io.spring.initializr.generator.version.VersionParser;
 import io.spring.initializr.generator.version.VersionProperty;
 import io.spring.initializr.generator.version.VersionRange;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.util.Assert;
 
@@ -36,16 +27,16 @@ import org.springframework.util.Assert;
  *
  * @author Stephane Nicoll
  */
-@JsonInclude(JsonInclude.Include.NON_DEFAULT)
+@JsonInclude(Include.NON_DEFAULT)
 public class BillOfMaterials {
 
-	private String groupId;
+	private @Nullable String groupId;
 
-	private String artifactId;
+	private @Nullable String artifactId;
 
-	private String version;
+	private @Nullable String version;
 
-	private VersionProperty versionProperty;
+	private @Nullable VersionProperty versionProperty;
 
 	private Integer order = Integer.MAX_VALUE;
 
@@ -58,29 +49,29 @@ public class BillOfMaterials {
 	public BillOfMaterials() {
 	}
 
-	private BillOfMaterials(String groupId, String artifactId) {
+	private BillOfMaterials(@Nullable String groupId, @Nullable String artifactId) {
 		this(groupId, artifactId, null);
 	}
 
-	private BillOfMaterials(String groupId, String artifactId, String version) {
+	private BillOfMaterials(@Nullable String groupId, @Nullable String artifactId, @Nullable String version) {
 		this.groupId = groupId;
 		this.artifactId = artifactId;
 		this.version = version;
 	}
 
-	public String getGroupId() {
+	public @Nullable String getGroupId() {
 		return this.groupId;
 	}
 
-	public void setGroupId(String groupId) {
+	public void setGroupId(@Nullable String groupId) {
 		this.groupId = groupId;
 	}
 
-	public String getArtifactId() {
+	public @Nullable String getArtifactId() {
 		return this.artifactId;
 	}
 
-	public void setArtifactId(String artifactId) {
+	public void setArtifactId(@Nullable String artifactId) {
 		this.artifactId = artifactId;
 	}
 
@@ -88,7 +79,7 @@ public class BillOfMaterials {
 	 * Return the version of the BOM. Can be {@code null} if it is provided via a mapping.
 	 * @return the version of the BOM or {@code null}
 	 */
-	public String getVersion() {
+	public @Nullable String getVersion() {
 		return this.version;
 	}
 
@@ -102,16 +93,20 @@ public class BillOfMaterials {
 	 * version in the BOM declaration itself.
 	 * @return the version property
 	 */
-	public VersionProperty getVersionProperty() {
+	public @Nullable VersionProperty getVersionProperty() {
 		return this.versionProperty;
 	}
 
-	public void setVersionProperty(VersionProperty versionProperty) {
+	public void setVersionProperty(@Nullable VersionProperty versionProperty) {
 		this.versionProperty = versionProperty;
 	}
 
-	public void setVersionProperty(String versionPropertyName) {
-		setVersionProperty(VersionProperty.of(versionPropertyName));
+	/**
+	 * Set the version property using the name of an internal property.
+	 * @param versionPropertyName the name of the version property, or {@code null}
+	 */
+	public void setVersionProperty(@Nullable String versionPropertyName) {
+		setVersionProperty((versionPropertyName != null) ? VersionProperty.of(versionPropertyName) : null);
 	}
 
 	/**
@@ -158,6 +153,11 @@ public class BillOfMaterials {
 		return this.mappings;
 	}
 
+	/**
+	 * Validate this instance.
+	 * @throws InvalidInitializrMetadataException if neither a version nor mappings are
+	 * defined
+	 */
 	public void validate() {
 		if (this.version == null && this.mappings.isEmpty()) {
 			throw new InvalidInitializrMetadataException("No version available for " + this);
@@ -165,6 +165,11 @@ public class BillOfMaterials {
 		updateCompatibilityRange(VersionParser.DEFAULT);
 	}
 
+	/**
+	 * Parse the compatibility range of each mapping.
+	 * @param versionParser the version parser to use
+	 * @throws InvalidInitializrMetadataException if a compatibility range is invalid
+	 */
 	public void updateCompatibilityRange(VersionParser versionParser) {
 		this.mappings.forEach((it) -> {
 			try {
@@ -193,7 +198,7 @@ public class BillOfMaterials {
 			return this;
 		}
 		for (Mapping mapping : this.mappings) {
-			if (mapping.range.match(bootVersion)) {
+			if (mapping.range != null && mapping.range.match(bootVersion)) {
 				BillOfMaterials resolvedBom = new BillOfMaterials(
 						(mapping.groupId != null) ? mapping.groupId : this.groupId,
 						(mapping.artifactId != null) ? mapping.artifactId : this.artifactId, mapping.version);
@@ -221,10 +226,23 @@ public class BillOfMaterials {
 				+ ((this.repositories != null) ? "repositories=" + this.repositories : "") + "]";
 	}
 
+	/**
+	 * Create a {@link BillOfMaterials} with the given coordinates.
+	 * @param groupId the group ID
+	 * @param artifactId the artifact ID
+	 * @return the bill of materials
+	 */
 	public static BillOfMaterials create(String groupId, String artifactId) {
 		return new BillOfMaterials(groupId, artifactId);
 	}
 
+	/**
+	 * Create a {@link BillOfMaterials} with the given coordinates.
+	 * @param groupId the group ID
+	 * @param artifactId the artifact ID
+	 * @param version the version
+	 * @return the bill of materials
+	 */
 	public static BillOfMaterials create(String groupId, String artifactId, String version) {
 		return new BillOfMaterials(groupId, artifactId, version);
 	}
@@ -232,80 +250,98 @@ public class BillOfMaterials {
 	/**
 	 * Mapping information.
 	 */
-	@JsonInclude(JsonInclude.Include.NON_EMPTY)
+	@JsonInclude(Include.NON_EMPTY)
 	public static class Mapping {
 
-		private String compatibilityRange;
+		private @Nullable String compatibilityRange;
 
 		/**
 		 * The groupId to use for this mapping or {@code null} to use the default.
 		 */
-		private String groupId;
+		private @Nullable String groupId;
 
 		/**
 		 * The artifactId to use for this mapping or {@code null} to use the default.
 		 */
-		private String artifactId;
+		private @Nullable String artifactId;
 
-		private String version;
+		private @Nullable String version;
 
 		private List<String> repositories = new ArrayList<>();
 
 		private List<String> additionalBoms = new ArrayList<>();
 
 		@JsonIgnore
-		private VersionRange range;
+		private @Nullable VersionRange range;
 
 		public Mapping() {
 		}
 
-		private Mapping(String range, String version, String... repositories) {
+		private Mapping(@Nullable String range, @Nullable String version, String... repositories) {
 			this.compatibilityRange = range;
 			this.version = version;
 			this.repositories.addAll(Arrays.asList(repositories));
 		}
 
-		public String determineCompatibilityRangeRequirement() {
-			return this.range.toString();
+		/**
+		 * Return the requirement of the compatibility range, for example
+		 * {@code >=3.0.0 and <3.1.0}.
+		 * @return the requirement, or {@code null} if no range is set
+		 */
+		public @Nullable String determineCompatibilityRangeRequirement() {
+			return (this.range != null) ? this.range.toString() : null;
 		}
 
-		public static Mapping create(String range, String version) {
+		/**
+		 * Create a {@link Mapping} for the given compatibility range.
+		 * @param range the compatibility range
+		 * @param version the version
+		 * @return the mapping
+		 */
+		public static Mapping create(@Nullable String range, @Nullable String version) {
 			return new Mapping(range, version);
 		}
 
-		public static Mapping create(String range, String version, String... repositories) {
+		/**
+		 * Create a {@link Mapping} for the given compatibility range.
+		 * @param range the compatibility range
+		 * @param version the version
+		 * @param repositories the IDs of the repositories
+		 * @return the mapping
+		 */
+		public static Mapping create(@Nullable String range, @Nullable String version, String... repositories) {
 			return new Mapping(range, version, repositories);
 		}
 
-		public String getCompatibilityRange() {
+		public @Nullable String getCompatibilityRange() {
 			return this.compatibilityRange;
 		}
 
-		public void setCompatibilityRange(String compatibilityRange) {
+		public void setCompatibilityRange(@Nullable String compatibilityRange) {
 			this.compatibilityRange = compatibilityRange;
 		}
 
-		public String getGroupId() {
+		public @Nullable String getGroupId() {
 			return this.groupId;
 		}
 
-		public void setGroupId(String groupId) {
+		public void setGroupId(@Nullable String groupId) {
 			this.groupId = groupId;
 		}
 
-		public String getArtifactId() {
+		public @Nullable String getArtifactId() {
 			return this.artifactId;
 		}
 
-		public void setArtifactId(String artifactId) {
+		public void setArtifactId(@Nullable String artifactId) {
 			this.artifactId = artifactId;
 		}
 
-		public String getVersion() {
+		public @Nullable String getVersion() {
 			return this.version;
 		}
 
-		public void setVersion(String version) {
+		public void setVersion(@Nullable String version) {
 			this.version = version;
 		}
 
@@ -317,7 +353,7 @@ public class BillOfMaterials {
 			return this.additionalBoms;
 		}
 
-		public VersionRange getRange() {
+		public @Nullable VersionRange getRange() {
 			return this.range;
 		}
 

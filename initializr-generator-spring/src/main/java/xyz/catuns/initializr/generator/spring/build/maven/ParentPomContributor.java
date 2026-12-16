@@ -14,6 +14,10 @@
 
 package xyz.catuns.initializr.generator.spring.build.maven;
 
+import org.springframework.util.Assert;
+
+import io.spring.initializr.generator.version.Version;
+
 import io.spring.initializr.generator.buildsystem.maven.MavenBuild;
 import io.spring.initializr.generator.project.ProjectDescription;
 import io.spring.initializr.generator.spring.build.BuildCustomizer;
@@ -42,7 +46,9 @@ public class ParentPomContributor implements BuildCustomizer<MavenBuild>, Ordere
 	public ParentPomContributor(InitializrMetadata metadata, ProjectDescription projectDescription) {
 		this.metadata = metadata;
 		this.description = projectDescription;
-		this.buildMetadataResolver = new BuildMetadataResolver(metadata, this.description.getPlatformVersion());
+		Version platformVersion = this.description.getPlatformVersion();
+		Assert.state(platformVersion != null, "'platformVersion' must not be null");
+		this.buildMetadataResolver = new BuildMetadataResolver(metadata, platformVersion);
 	}
 
 	@Override
@@ -64,8 +70,13 @@ public class ParentPomContributor implements BuildCustomizer<MavenBuild>, Ordere
 	 * Apply the selected custom parent POM.
 	 */
 	private void applyCustomParent(MavenBuild build, DependencyHolder holder) {
-		build.settings()
-			.parent(holder.dependency.getGroupId(), holder.dependency.getArtifactId(), holder.dependency.getVersion());
+		Dependency parent = holder.dependency;
+		String groupId = parent.getGroupId();
+		String artifactId = parent.getArtifactId();
+		String version = parent.getVersion();
+		Assert.state(groupId != null && artifactId != null && version != null,
+				() -> "Parent POM '" + holder.id + "' must define a groupId, artifactId and version");
+		build.settings().parent(groupId, artifactId, version);
 
 		build.dependencies().remove(holder.id);
 	}
@@ -78,11 +89,13 @@ public class ParentPomContributor implements BuildCustomizer<MavenBuild>, Ordere
 		var requestedIds = description.getRequestedDependencies().keySet();
 		DependenciesCapability dependencies = metadata.getDependencies();
 		// Check metadata for each requested dependency to see if it's a parent-pom
-		return requestedIds.stream()
-			.map(id -> new DependencyHolder(id, dependencies))
-			.filter(DependencyHolder::hasDependency)
-			.filter(d -> d.dependency.isParentPom())
-			.findFirst();
+		for (String id : requestedIds) {
+			Dependency dependency = dependencies.get(id);
+			if (dependency != null && dependency.isParentPom()) {
+				return Optional.of(new DependencyHolder(id, dependency));
+			}
+		}
+		return Optional.empty();
 	}
 
 	private static class DependencyHolder {
@@ -91,13 +104,9 @@ public class ParentPomContributor implements BuildCustomizer<MavenBuild>, Ordere
 
 		final Dependency dependency;
 
-		DependencyHolder(String id, DependenciesCapability dependencies) {
+		DependencyHolder(String id, Dependency dependency) {
 			this.id = id;
-			this.dependency = dependencies.get(id);
-		}
-
-		boolean hasDependency() {
-			return dependency != null;
+			this.dependency = dependency;
 		}
 
 	}

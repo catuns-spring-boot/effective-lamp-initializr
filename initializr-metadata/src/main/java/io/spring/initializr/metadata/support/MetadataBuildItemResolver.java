@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.metadata.support;
@@ -22,6 +11,7 @@ import io.spring.initializr.generator.buildsystem.Dependency;
 import io.spring.initializr.generator.buildsystem.MavenRepository;
 import io.spring.initializr.generator.version.Version;
 import io.spring.initializr.metadata.InitializrMetadata;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A {@link BuildItemResolver} that uses the {@link InitializrMetadata} to resolve build
@@ -47,7 +37,7 @@ public final class MetadataBuildItemResolver implements BuildItemResolver {
 	}
 
 	@Override
-	public Dependency resolveDependency(String id) {
+	public @Nullable Dependency resolveDependency(String id) {
 		io.spring.initializr.metadata.Dependency dependency = this.metadata.getDependencies().get(id);
 		if (dependency != null) {
 			return MetadataBuildItemMapper.toDependency(dependency.resolve(this.platformVersion));
@@ -56,7 +46,7 @@ public final class MetadataBuildItemResolver implements BuildItemResolver {
 	}
 
 	@Override
-	public BillOfMaterials resolveBom(String id) {
+	public @Nullable BillOfMaterials resolveBom(String id) {
 		io.spring.initializr.metadata.BillOfMaterials bom = this.metadata.getConfiguration().getEnv().getBoms().get(id);
 		if (bom != null) {
 			return MetadataBuildItemMapper.toBom(bom.resolve(this.platformVersion));
@@ -65,7 +55,7 @@ public final class MetadataBuildItemResolver implements BuildItemResolver {
 	}
 
 	@Override
-	public MavenRepository resolveRepository(String id) {
+	public @Nullable MavenRepository resolveRepository(String id) {
 		if (id.equals(MavenRepository.MAVEN_CENTRAL.getId())) {
 			return MavenRepository.MAVEN_CENTRAL;
 		}

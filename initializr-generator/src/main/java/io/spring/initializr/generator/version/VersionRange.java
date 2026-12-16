@@ -1,22 +1,12 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.version;
 
 import io.spring.initializr.generator.version.Version.Format;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.util.Assert;
 
@@ -41,11 +31,11 @@ public class VersionRange {
 
 	private final boolean lowerInclusive;
 
-	private final Version higherVersion;
+	private final @Nullable Version higherVersion;
 
 	private final boolean higherInclusive;
 
-	protected VersionRange(Version lowerVersion, boolean lowerInclusive, Version higherVersion,
+	protected VersionRange(Version lowerVersion, boolean lowerInclusive, @Nullable Version higherVersion,
 			boolean higherInclusive) {
 		this.lowerVersion = lowerVersion;
 		this.lowerInclusive = lowerInclusive;
@@ -103,7 +93,7 @@ public class VersionRange {
 		return this.lowerInclusive;
 	}
 
-	public Version getHigherVersion() {
+	public @Nullable Version getHigherVersion() {
 		return this.higherVersion;
 	}
 
@@ -111,6 +101,10 @@ public class VersionRange {
 		return this.higherInclusive;
 	}
 
+	/**
+	 * Return the string representation of this range, for example {@code [1.0.0,2.0.0)}.
+	 * @return the range as string
+	 */
 	public String toRangeString() {
 		StringBuilder sb = new StringBuilder();
 		if (this.lowerVersion == null && this.higherVersion == null) {
@@ -130,7 +124,7 @@ public class VersionRange {
 	}
 
 	@Override
-	public boolean equals(Object obj) {
+	public boolean equals(@Nullable Object obj) {
 		if (this == obj) {
 			return true;
 		}

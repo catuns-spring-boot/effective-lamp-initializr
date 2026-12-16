@@ -1,23 +1,14 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.metadata;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonInclude.Include;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
@@ -30,7 +21,7 @@ import org.springframework.util.StringUtils;
  * @author Stephane Nicoll
  */
 @JsonIgnoreProperties({ "default", "all" })
-@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonInclude(Include.NON_NULL)
 public abstract class ServiceCapability<T> implements Cloneable {
 
 	private final String id;
@@ -40,33 +31,34 @@ public abstract class ServiceCapability<T> implements Cloneable {
 	/**
 	 * A title of the capability, used as a header text or label.
 	 */
-	private String title;
+	private @Nullable String title;
 
 	/**
 	 * A description of the capability, used in help usage or UI tooltips.
 	 */
-	private String description;
+	private @Nullable String description;
 
-	protected ServiceCapability(String id, ServiceCapabilityType type, String title, String description) {
+	protected ServiceCapability(String id, ServiceCapabilityType type, @Nullable String title,
+			@Nullable String description) {
 		this.id = id;
 		this.type = type;
 		this.title = title;
 		this.description = description;
 	}
 
-	public String getTitle() {
+	public @Nullable String getTitle() {
 		return this.title;
 	}
 
-	public void setTitle(String title) {
+	public void setTitle(@Nullable String title) {
 		this.title = title;
 	}
 
-	public String getDescription() {
+	public @Nullable String getDescription() {
 		return this.description;
 	}
 
-	public void setDescription(String description) {
+	public void setDescription(@Nullable String description) {
 		this.description = description;
 	}
 
@@ -83,14 +75,14 @@ public abstract class ServiceCapability<T> implements Cloneable {
 	 * depends on the {@link ServiceCapability type} of the capability.
 	 * @return the content
 	 */
-	public abstract T getContent();
+	public abstract @Nullable T getContent();
 
 	/**
 	 * Merge the content of this instance with the specified content.
 	 * @param otherContent the content to merge
 	 * @see #merge(io.spring.initializr.metadata.ServiceCapability)
 	 */
-	public abstract void merge(T otherContent);
+	public abstract void merge(@Nullable T otherContent);
 
 	/**
 	 * Merge this capability with the specified argument. The service capabilities should
@@ -100,15 +92,16 @@ public abstract class ServiceCapability<T> implements Cloneable {
 	 */
 	public void merge(ServiceCapability<T> other) {
 		Assert.notNull(other, "Other must not be null");
-		Assert.isTrue(this.id.equals(other.id), "Ids must be equals");
-		Assert.isTrue(this.type.equals(other.type), "Types must be equals");
+		Assert.isTrue(this.id.equals(other.id), "Ids must be equal");
+		Assert.isTrue(this.type.equals(other.type), "Types must be equal");
 		if (StringUtils.hasText(other.title)) {
 			this.title = other.title;
 		}
 		if (StringUtils.hasText(other.description)) {
 			this.description = other.description;
 		}
-		merge(other.getContent());
+		T content = other.getContent();
+		merge(content);
 	}
 
 }

@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.language;
@@ -20,6 +9,8 @@ import java.util.List;
 import java.util.Objects;
 
 import javax.lang.model.SourceVersion;
+
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.util.Assert;
 
@@ -38,11 +29,11 @@ public final class ClassName {
 
 	private final String simpleName;
 
-	private final ClassName enclosingType;
+	private final @Nullable ClassName enclosingType;
 
-	private String canonicalName;
+	private @Nullable String canonicalName;
 
-	private ClassName(String packageName, String simpleName, ClassName enclosingType) {
+	private ClassName(String packageName, String simpleName, @Nullable ClassName enclosingType) {
 		this.packageName = packageName;
 		this.simpleName = simpleName;
 		this.enclosingType = enclosingType;
@@ -56,7 +47,7 @@ public final class ClassName {
 	 * @return a class name
 	 */
 	public static ClassName of(String fqName) {
-		Assert.notNull(fqName, "'className' must not be null");
+		Assert.notNull(fqName, "'fqName' must not be null");
 		if (!isValidClassName(fqName)) {
 			throw new IllegalStateException("Invalid class name '" + fqName + "'");
 		}
@@ -112,7 +103,7 @@ public final class ClassName {
 	 * enclosing type.
 	 * @return the enclosing type, if any
 	 */
-	public ClassName getEnclosingType() {
+	public @Nullable ClassName getEnclosingType() {
 		return this.enclosingType;
 	}
 
@@ -165,7 +156,7 @@ public final class ClassName {
 		}
 	}
 
-	private static void buildName(ClassName className, StringBuilder sb) {
+	private static void buildName(@Nullable ClassName className, StringBuilder sb) {
 		if (className == null) {
 			return;
 		}
@@ -176,7 +167,7 @@ public final class ClassName {
 	}
 
 	@Override
-	public boolean equals(Object other) {
+	public boolean equals(@Nullable Object other) {
 		if (this == other) {
 			return true;
 		}

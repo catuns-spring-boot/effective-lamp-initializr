@@ -17,6 +17,8 @@ package xyz.catuns.initializr.metadata;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Extended metadata for dependencies to support custom generation features.
  *
@@ -27,17 +29,17 @@ public class CustomDependencyMetadata {
 	/**
 	 * YAML generator class name (e.g., "JpaYamlCustomizer").
 	 */
-	private String yamlGenerator;
+	private @Nullable String yamlGenerator;
 
 	/**
 	 * Environment file generator class name.
 	 */
-	private String envGenerator;
+	private @Nullable String envGenerator;
 
 	/**
 	 * Default port for the dependency (e.g., 5432 for PostgreSQL).
 	 */
-	private Integer defaultPort;
+	private @Nullable Integer defaultPort;
 
 	/**
 	 * Additional custom properties.
@@ -47,27 +49,27 @@ public class CustomDependencyMetadata {
 	public CustomDependencyMetadata() {
 	}
 
-	public String getYamlGenerator() {
+	public @Nullable String getYamlGenerator() {
 		return this.yamlGenerator;
 	}
 
-	public void setYamlGenerator(String yamlGenerator) {
+	public void setYamlGenerator(@Nullable String yamlGenerator) {
 		this.yamlGenerator = yamlGenerator;
 	}
 
-	public String getEnvGenerator() {
+	public @Nullable String getEnvGenerator() {
 		return this.envGenerator;
 	}
 
-	public void setEnvGenerator(String envGenerator) {
+	public void setEnvGenerator(@Nullable String envGenerator) {
 		this.envGenerator = envGenerator;
 	}
 
-	public Integer getDefaultPort() {
+	public @Nullable Integer getDefaultPort() {
 		return this.defaultPort;
 	}
 
-	public void setDefaultPort(Integer defaultPort) {
+	public void setDefaultPort(@Nullable Integer defaultPort) {
 		this.defaultPort = defaultPort;
 	}
 
@@ -83,7 +85,7 @@ public class CustomDependencyMetadata {
 		this.properties.put(key, value);
 	}
 
-	public Object getProperty(String key) {
+	public @Nullable Object getProperty(String key) {
 		return this.properties.get(key);
 	}
 

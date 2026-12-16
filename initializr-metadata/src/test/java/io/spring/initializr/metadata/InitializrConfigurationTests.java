@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.metadata;
@@ -22,8 +11,11 @@ import io.spring.initializr.generator.language.kotlin.KotlinLanguage;
 import io.spring.initializr.generator.version.Version;
 import io.spring.initializr.metadata.InitializrConfiguration.Env.Kotlin;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 /**
  * Tests for {@link InitializrConfiguration}.
@@ -122,6 +114,21 @@ class InitializrConfigurationTests {
 	void generateApplicationNameAnotherInvalidApplicationName() {
 		assertThat(this.properties.generateApplicationName("Spring"))
 			.isEqualTo(this.properties.getEnv().getFallbackApplicationName());
+	}
+
+	@Test
+	void nameShouldBeValid() {
+		assertThat(this.properties.isValidApplicationName("DemoApplication")).isTrue();
+	}
+
+	@Test
+	void nameShouldBeInvalid() {
+		assertThat(this.properties.isValidApplicationName("1DemoApplication")).isFalse();
+		assertThat(this.properties.isValidApplicationName("Demo|Application")).isFalse();
+		assertThat(this.properties.isValidApplicationName("com/example/Something")).isFalse();
+		assertThat(this.properties.isValidApplicationName("../../../etc/Something")).isFalse();
+		assertThat(this.properties.isValidApplicationName("SpringApplication")).isFalse();
+		assertThat(this.properties.isValidApplicationName("SpringBootApplication")).isFalse();
 	}
 
 	@Test
@@ -294,6 +301,42 @@ class InitializrConfigurationTests {
 	void validateArtifactRepository() {
 		this.properties.getEnv().setArtifactRepository("http://foo/bar");
 		assertThat(this.properties.getEnv().getArtifactRepository()).isEqualTo("http://foo/bar/");
+	}
+
+	@Test
+	void serviceUrlIsNullByDefault() {
+		assertThat(this.properties.getEnv().getServiceUrl()).isNull();
+	}
+
+	@Test
+	void serviceUrlStripsTrailingSlash() {
+		this.properties.getEnv().setServiceUrl("https://start.example.com/initializr/");
+		assertThat(this.properties.getEnv().getServiceUrl()).isEqualTo("https://start.example.com/initializr");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "https://start.example.com", "http://localhost:8080/initializr" })
+	void validateValidServiceUrl(String serviceUrl) {
+		this.properties.getEnv().setServiceUrl(serviceUrl);
+		this.properties.getEnv().validate();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "start.example.com", "ftp://start.example.com", "https:///path",
+			"https://start.example.com?a=b", "https://start.example.com#f", "https://start example.com" })
+	void validateInvalidServiceUrl(String serviceUrl) {
+		this.properties.getEnv().setServiceUrl(serviceUrl);
+		assertThatExceptionOfType(InvalidInitializrMetadataException.class)
+			.isThrownBy(() -> this.properties.getEnv().validate())
+			.withMessageContaining(serviceUrl);
+	}
+
+	@Test
+	void mergeServiceUrl() {
+		InitializrConfiguration other = new InitializrConfiguration();
+		other.getEnv().setServiceUrl("https://start.example.com");
+		this.properties.merge(other);
+		assertThat(this.properties.getEnv().getServiceUrl()).isEqualTo("https://start.example.com");
 	}
 
 	@Test

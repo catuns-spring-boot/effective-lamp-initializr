@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.support;
@@ -19,16 +8,16 @@ package io.spring.initializr.web.support;
 import java.io.IOException;
 import java.util.List;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.spring.initializr.metadata.DefaultMetadataElement;
 import io.spring.initializr.metadata.InitializrMetadata;
 import io.spring.initializr.metadata.InitializrMetadataBuilder;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -44,18 +33,20 @@ class SpringBootMetadataReaderTests {
 
 	private final InitializrMetadata metadata = InitializrMetadataBuilder.create().build();
 
-	private final ObjectMapper objectMapper = new ObjectMapper();
+	private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
-	private final RestTemplate restTemplate = new RestTemplate();
+	private final RestClient.Builder restClientBuilder = RestClient.builder();
 
-	private final MockRestServiceServer server = MockRestServiceServer.bindTo(this.restTemplate).build();
+	private final MockRestServiceServer server = MockRestServiceServer.bindTo(this.restClientBuilder).build();
+
+	private final RestClient restClient = this.restClientBuilder.build();
 
 	@Test
 	void readAvailableVersions() throws IOException {
 		this.server.expect(requestTo("https://api.spring.io/projects/spring-boot/releases"))
 			.andRespond(withSuccess(new ClassPathResource("metadata/springio/spring-boot.json"),
 					MediaType.APPLICATION_JSON));
-		List<DefaultMetadataElement> versions = new SpringBootMetadataReader(this.objectMapper, this.restTemplate,
+		List<DefaultMetadataElement> versions = new SpringBootMetadataReader(this.jsonMapper, this.restClient,
 				this.metadata.getConfiguration().getEnv().getSpringBootMetadataUrl())
 			.getBootVersions();
 		assertThat(versions).hasSize(7);
@@ -74,7 +65,7 @@ class SpringBootMetadataReaderTests {
 		this.server.expect(requestTo("https://api.spring.io/projects/spring-boot/releases"))
 			.andRespond(withSuccess(new ClassPathResource("metadata/springio/spring-boot-invalid-version.json"),
 					MediaType.APPLICATION_JSON));
-		List<DefaultMetadataElement> versions = new SpringBootMetadataReader(this.objectMapper, this.restTemplate,
+		List<DefaultMetadataElement> versions = new SpringBootMetadataReader(this.jsonMapper, this.restClient,
 				this.metadata.getConfiguration().getEnv().getSpringBootMetadataUrl())
 			.getBootVersions();
 		assertThat(versions).hasSize(1);

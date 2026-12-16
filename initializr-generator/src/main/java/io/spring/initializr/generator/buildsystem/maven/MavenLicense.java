@@ -1,20 +1,11 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.buildsystem.maven;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * A {@code <license>} in a Maven pom.
@@ -24,13 +15,13 @@ package io.spring.initializr.generator.buildsystem.maven;
  */
 public class MavenLicense {
 
-	private final String name;
+	private final @Nullable String name;
 
-	private final String url;
+	private final @Nullable String url;
 
-	private final Distribution distribution;
+	private final @Nullable Distribution distribution;
 
-	private final String comments;
+	private final @Nullable String comments;
 
 	MavenLicense(Builder builder) {
 		this.name = builder.name;
@@ -43,7 +34,7 @@ public class MavenLicense {
 	 * Return the name of the license.
 	 * @return the name
 	 */
-	public String getName() {
+	public @Nullable String getName() {
 		return this.name;
 	}
 
@@ -51,7 +42,7 @@ public class MavenLicense {
 	 * Return the URL of the license.
 	 * @return the URL
 	 */
-	public String getUrl() {
+	public @Nullable String getUrl() {
 		return this.url;
 	}
 
@@ -59,7 +50,7 @@ public class MavenLicense {
 	 * Return the distribution mechanism of the project associated with the license.
 	 * @return the distribution mechanism
 	 */
-	public Distribution getDistribution() {
+	public @Nullable Distribution getDistribution() {
 		return this.distribution;
 	}
 
@@ -67,7 +58,7 @@ public class MavenLicense {
 	 * Return the comments associated with the license.
 	 * @return the comments
 	 */
-	public String getComments() {
+	public @Nullable String getComments() {
 		return this.comments;
 	}
 
@@ -76,20 +67,20 @@ public class MavenLicense {
 	 */
 	public static class Builder {
 
-		private String name;
+		private @Nullable String name;
 
-		private String url;
+		private @Nullable String url;
 
-		private Distribution distribution;
+		private @Nullable Distribution distribution;
 
-		private String comments;
+		private @Nullable String comments;
 
 		/**
 		 * Set the name of the license.
 		 * @param name the name of the license or {@code null}
 		 * @return this for method chaining
 		 */
-		public Builder name(String name) {
+		public Builder name(@Nullable String name) {
 			this.name = name;
 			return this;
 		}
@@ -99,7 +90,7 @@ public class MavenLicense {
 		 * @param url the URL of the license or {@code null}
 		 * @return this for method chaining
 		 */
-		public Builder url(String url) {
+		public Builder url(@Nullable String url) {
 			this.url = url;
 			return this;
 		}
@@ -109,7 +100,7 @@ public class MavenLicense {
 		 * @param distribution the distribution mechanism of the project or {@code null}
 		 * @return this for method chaining
 		 */
-		public Builder distribution(Distribution distribution) {
+		public Builder distribution(@Nullable Distribution distribution) {
 			this.distribution = distribution;
 			return this;
 		}
@@ -119,7 +110,7 @@ public class MavenLicense {
 		 * @param comments the comments for the license or {@code null}
 		 * @return this for method chaining
 		 */
-		public Builder comments(String comments) {
+		public Builder comments(@Nullable String comments) {
 			this.comments = comments;
 			return this;
 		}

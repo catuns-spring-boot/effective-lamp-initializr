@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.buildsystem.gradle;
@@ -19,7 +8,6 @@ package io.spring.initializr.generator.buildsystem.gradle;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
-import java.util.stream.Collectors;
 
 import io.spring.initializr.generator.buildsystem.BillOfMaterials;
 import io.spring.initializr.generator.buildsystem.Dependency;
@@ -28,6 +16,7 @@ import io.spring.initializr.generator.buildsystem.MavenRepository;
 import io.spring.initializr.generator.io.IndentingWriter;
 import io.spring.initializr.generator.version.VersionProperty;
 import io.spring.initializr.generator.version.VersionReference;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A {@link GradleBuild} writer for {@code build.gradle}.
@@ -76,13 +65,13 @@ public class GroovyDslGradleBuildWriter extends GradleBuildWriter {
 	}
 
 	private List<GradlePlugin> extractApplyPlugins(GradleBuild build) {
-		return build.plugins().values().filter(GradlePlugin::isApply).collect(Collectors.toList());
+		return build.plugins().values().filter(GradlePlugin::isApply).toList();
 	}
 
 	private String pluginAsString(StandardGradlePlugin plugin) {
 		String string = "id '" + plugin.getId() + "'";
 		if (plugin.getVersion() != null) {
-			string += " version '" + plugin.getVersion() + "'";
+			string += " version '" + GradleDslEscaper.groovy(plugin.getVersion()) + "'";
 		}
 		return string;
 	}
@@ -102,7 +91,7 @@ public class GroovyDslGradleBuildWriter extends GradleBuildWriter {
 	}
 
 	private String getFormattedExtraProperty(String key, String value) {
-		return String.format("set('%s', %s)", key, value);
+		return "set('%s', %s)".formatted(key, value);
 	}
 
 	@Override
@@ -126,8 +115,8 @@ public class GroovyDslGradleBuildWriter extends GradleBuildWriter {
 	 */
 	protected void writeConfiguration(IndentingWriter writer, GradleConfiguration configuration) {
 		writer.println(configuration.getName() + " {");
-		writer.indented(() -> writer
-			.println(String.format("extendsFrom %s", String.join(", ", configuration.getExtendsFrom()))));
+		writer.indented(
+				() -> writer.println("extendsFrom %s".formatted(String.join(", ", configuration.getExtendsFrom()))));
 		writer.println("}");
 	}
 
@@ -158,7 +147,7 @@ public class GroovyDslGradleBuildWriter extends GradleBuildWriter {
 		return "exclude group: '" + exclusion.getGroupId() + "', module: '" + exclusion.getArtifactId() + "'";
 	}
 
-	private String determineQuoteStyle(VersionReference versionReference) {
+	private String determineQuoteStyle(@Nullable VersionReference versionReference) {
 		return (versionReference != null && versionReference.isProperty()) ? "\"" : "'";
 	}
 
@@ -169,10 +158,10 @@ public class GroovyDslGradleBuildWriter extends GradleBuildWriter {
 				+ determineVersion(bom.getVersion()) + quoteStyle;
 	}
 
-	private String determineVersion(VersionReference versionReference) {
+	private @Nullable String determineVersion(@Nullable VersionReference versionReference) {
 		if (versionReference != null) {
-			if (versionReference.isProperty()) {
-				VersionProperty property = versionReference.getProperty();
+			VersionProperty property = versionReference.getProperty();
+			if (property != null) {
 				return "${" + (property.isInternal() ? property.toCamelCaseFormat()
 						: ("property('" + property.toStandardFormat() + "')")) + "}";
 			}
@@ -205,9 +194,9 @@ public class GroovyDslGradleBuildWriter extends GradleBuildWriter {
 	}
 
 	@Override
-	protected void writeProperty(IndentingWriter writer, String name, String value) {
+	protected void writeProperty(IndentingWriter writer, String name, @Nullable String value) {
 		if (value != null) {
-			writer.println(String.format("%s = '%s'", name, value));
+			writer.println("%s = '%s'".formatted(name, GradleDslEscaper.groovy(value)));
 		}
 	}
 

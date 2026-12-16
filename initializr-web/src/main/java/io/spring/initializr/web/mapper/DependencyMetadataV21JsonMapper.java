@@ -1,34 +1,27 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.mapper;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.spring.initializr.generator.version.Version;
 import io.spring.initializr.metadata.BillOfMaterials;
 import io.spring.initializr.metadata.Dependency;
 import io.spring.initializr.metadata.DependencyMetadata;
 import io.spring.initializr.metadata.Repository;
+import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
+import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
 
 /**
@@ -43,7 +36,9 @@ public class DependencyMetadataV21JsonMapper implements DependencyMetadataJsonMa
 	@Override
 	public String write(DependencyMetadata metadata) {
 		ObjectNode parent = nodeFactory.objectNode();
-		parent.put("bootVersion", metadata.getBootVersion().toString());
+		Version bootVersion = metadata.getBootVersion();
+		Assert.state(bootVersion != null, "'bootVersion' must not be null");
+		parent.put("bootVersion", bootVersion.toString());
 		parent.set("dependencies", mapDependencies(metadata.getDependencies()));
 		parent.set("repositories", mapRepositories(metadata.getRepositories()));
 		parent.set("boms", mapBoms(metadata.getBoms()));
@@ -70,7 +65,7 @@ public class DependencyMetadataV21JsonMapper implements DependencyMetadataJsonMa
 		return node;
 	}
 
-	private static void addIfNotNull(ObjectNode node, String key, String value) {
+	private static void addIfNotNull(ObjectNode node, String key, @Nullable String value) {
 		if (value != null) {
 			node.put(key, value);
 		}
@@ -107,19 +102,28 @@ public class DependencyMetadataV21JsonMapper implements DependencyMetadataJsonMa
 		return node;
 	}
 
-	private ObjectNode mapDependencies(Map<String, Dependency> dependencies) {
+	private ObjectNode mapDependencies(@Nullable Map<String, Dependency> dependencies) {
+		if (dependencies == null) {
+			return mapNode(Collections.emptyMap());
+		}
 		return mapNode(dependencies.entrySet()
 			.stream()
 			.collect(Collectors.toMap(Map.Entry::getKey, (entry) -> mapDependency(entry.getValue()))));
 	}
 
-	private ObjectNode mapRepositories(Map<String, Repository> repositories) {
+	private ObjectNode mapRepositories(@Nullable Map<String, Repository> repositories) {
+		if (repositories == null) {
+			return mapNode(Collections.emptyMap());
+		}
 		return mapNode(repositories.entrySet()
 			.stream()
 			.collect(Collectors.toMap(Map.Entry::getKey, (entry) -> mapRepository(entry.getValue()))));
 	}
 
-	private ObjectNode mapBoms(Map<String, BillOfMaterials> boms) {
+	private ObjectNode mapBoms(@Nullable Map<String, BillOfMaterials> boms) {
+		if (boms == null) {
+			return mapNode(Collections.emptyMap());
+		}
 		return mapNode(boms.entrySet()
 			.stream()
 			.collect(Collectors.toMap(Map.Entry::getKey, (entry) -> mapBom(entry.getValue()))));

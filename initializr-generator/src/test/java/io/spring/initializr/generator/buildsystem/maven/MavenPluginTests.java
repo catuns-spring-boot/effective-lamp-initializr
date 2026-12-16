@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.buildsystem.maven;
@@ -38,10 +27,12 @@ class MavenPluginTests {
 			.configuration((configuration) -> configuration.add("enabled", "false").add("skip", "true"))
 			.configuration((configuration) -> configuration.add("another", "test"))
 			.build();
-		assertThat(plugin.getConfiguration().getSettings().stream().map(Setting::getName)).containsExactly("enabled",
-				"skip", "another");
-		assertThat(plugin.getConfiguration().getSettings().stream().map(Setting::getValue)).containsExactly("false",
-				"true", "test");
+		MavenPlugin.Configuration configuration = plugin.getConfiguration();
+		assertThat(configuration).isNotNull();
+		assertThat(configuration.getSettings().stream().map(Setting::getName)).containsExactly("enabled", "skip",
+				"another");
+		assertThat(configuration.getSettings().stream().map(Setting::getValue)).containsExactly("false", "true",
+				"test");
 	}
 
 	@Test
@@ -50,10 +41,10 @@ class MavenPluginTests {
 			.configuration((configuration) -> configuration.add("enabled", "true"))
 			.configuration((configuration) -> configuration.add("skip", "false"))
 			.build();
-		assertThat(plugin.getConfiguration().getSettings().stream().map(Setting::getName)).containsExactly("enabled",
-				"skip");
-		assertThat(plugin.getConfiguration().getSettings().stream().map(Setting::getValue)).containsExactly("true",
-				"false");
+		MavenPlugin.Configuration configuration = plugin.getConfiguration();
+		assertThat(configuration).isNotNull();
+		assertThat(configuration.getSettings().stream().map(Setting::getName)).containsExactly("enabled", "skip");
+		assertThat(configuration.getSettings().stream().map(Setting::getValue)).containsExactly("true", "false");
 	}
 
 	@SuppressWarnings("unchecked")
@@ -65,8 +56,10 @@ class MavenPluginTests {
 				items.add("item", (secondItem) -> secondItem.add("name", "two"));
 			}))
 			.build();
-		assertThat(plugin.getConfiguration().getSettings()).hasSize(1);
-		Setting setting = plugin.getConfiguration().getSettings().get(0);
+		MavenPlugin.Configuration configuration = plugin.getConfiguration();
+		assertThat(configuration).isNotNull();
+		assertThat(configuration.getSettings()).hasSize(1);
+		Setting setting = configuration.getSettings().get(0);
 		assertThat(setting.getName()).isEqualTo("items");
 		assertThat(setting.getValue()).isInstanceOf(List.class);
 		List<Setting> values = (List<Setting>) setting.getValue();
@@ -93,8 +86,10 @@ class MavenPluginTests {
 			.configuration((configuration) -> configuration.configure("items", (items) -> items.add("item", "one")))
 			.configuration((configuration) -> configuration.configure("items", (items) -> items.add("item", "two")))
 			.build();
-		assertThat(plugin.getConfiguration().getSettings()).hasSize(1);
-		Setting setting = plugin.getConfiguration().getSettings().get(0);
+		MavenPlugin.Configuration configuration = plugin.getConfiguration();
+		assertThat(configuration).isNotNull();
+		assertThat(configuration.getSettings()).hasSize(1);
+		Setting setting = configuration.getSettings().get(0);
 		assertThat(setting.getName()).isEqualTo("items");
 		assertThat(setting.getValue()).isInstanceOf(List.class);
 		List<Setting> values = (List<Setting>) setting.getValue();
@@ -112,8 +107,10 @@ class MavenPluginTests {
 					(items) -> items.configure("item",
 							(subItems) -> subItems.add("subItem", "two").add("subItem", "three"))))
 			.build();
-		assertThat(plugin.getConfiguration().getSettings()).hasSize(1);
-		Setting setting = plugin.getConfiguration().getSettings().get(0);
+		MavenPlugin.Configuration configuration = plugin.getConfiguration();
+		assertThat(configuration).isNotNull();
+		assertThat(configuration.getSettings()).hasSize(1);
+		Setting setting = configuration.getSettings().get(0);
 		assertThat(setting.getName()).isEqualTo("items");
 		assertThat(setting.getValue()).isInstanceOf(List.class);
 		List<Setting> items = (List<Setting>) setting.getValue();
@@ -164,7 +161,9 @@ class MavenPluginTests {
 					(test) -> test.configuration((testConfiguration) -> testConfiguration.add("another", "test")))
 			.build();
 		assertThat(plugin.getExecutions()).hasSize(1);
-		List<Setting> settings = plugin.getExecutions().get(0).getConfiguration().getSettings();
+		MavenPlugin.Configuration configuration = plugin.getExecutions().get(0).getConfiguration();
+		assertThat(configuration).isNotNull();
+		List<Setting> settings = configuration.getSettings();
 		assertThat(settings.stream().map(Setting::getName)).containsExactly("enabled", "another");
 		assertThat(settings.stream().map(Setting::getValue)).containsExactly("true", "test");
 	}

@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.project;
@@ -27,6 +16,8 @@ import io.spring.initializr.metadata.Dependency;
 import io.spring.initializr.metadata.InitializrMetadata;
 import io.spring.initializr.metadata.Type;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
@@ -80,6 +71,50 @@ class DefaultProjectRequestToDescriptionConverterTests {
 	}
 
 	@Test
+	void convertWhenBaseDirContainsPathSeparatorShouldThrowException() {
+		ProjectRequest request = createProjectRequest();
+		request.setBaseDir("my/project");
+		assertThatExceptionOfType(InvalidProjectRequestException.class)
+			.isThrownBy(() -> this.converter.convert(request, this.metadata))
+			.withMessageContaining("Invalid baseDir 'my/project'");
+	}
+
+	@Test
+	void convertWhenBaseDirContainsWindowsPathSeparatorShouldThrowException() {
+		ProjectRequest request = createProjectRequest();
+		request.setBaseDir("my\\project");
+		assertThatExceptionOfType(InvalidProjectRequestException.class)
+			.isThrownBy(() -> this.converter.convert(request, this.metadata))
+			.withMessageContaining("Invalid baseDir 'my\\project'");
+	}
+
+	@Test
+	void convertWhenBaseDirContainsDotDotShouldThrowException() {
+		ProjectRequest request = createProjectRequest();
+		request.setBaseDir("../dirup");
+		assertThatExceptionOfType(InvalidProjectRequestException.class)
+			.isThrownBy(() -> this.converter.convert(request, this.metadata))
+			.withMessageContaining("Invalid baseDir '../dirup'");
+	}
+
+	@Test
+	void convertWhenBaseDirIsExactlyDotDotShouldThrowException() {
+		ProjectRequest request = createProjectRequest();
+		request.setBaseDir("..");
+		assertThatExceptionOfType(InvalidProjectRequestException.class)
+			.isThrownBy(() -> this.converter.convert(request, this.metadata))
+			.withMessageContaining("Invalid baseDir '..'");
+	}
+
+	@Test
+	void convertWhenBaseDirIsValidShouldSetBaseDirectory() {
+		ProjectRequest request = createProjectRequest();
+		request.setBaseDir("my-project");
+		ProjectDescription description = this.converter.convert(request, this.metadata);
+		assertThat(description.getBaseDirectory()).isEqualTo("my-project");
+	}
+
+	@Test
 	void convertWhenTypeIsInvalidShouldThrowException() {
 		ProjectRequest request = createProjectRequest();
 		request.setType("foo-build");
@@ -107,8 +142,9 @@ class DefaultProjectRequestToDescriptionConverterTests {
 			.build();
 		ProjectRequest request = createProjectRequest();
 		request.setType("foo");
-		assertThat(this.converter.convert(request, metadata).getBuildSystem().dialect())
-			.isEqualTo(GradleBuildSystem.DIALECT_GROOVY);
+		ProjectDescription description = this.converter.convert(request, metadata);
+		assertThat(description.getBuildSystem()).isNotNull();
+		assertThat(description.getBuildSystem().dialect()).isEqualTo(GradleBuildSystem.DIALECT_GROOVY);
 	}
 
 	@Test
@@ -118,8 +154,9 @@ class DefaultProjectRequestToDescriptionConverterTests {
 			.build();
 		ProjectRequest request = createProjectRequest();
 		request.setType("foo");
-		assertThat(this.converter.convert(request, metadata).getBuildSystem().dialect())
-			.isEqualTo(GradleBuildSystem.DIALECT_KOTLIN);
+		ProjectDescription description = this.converter.convert(request, metadata);
+		assertThat(description.getBuildSystem()).isNotNull();
+		assertThat(description.getBuildSystem().dialect()).isEqualTo(GradleBuildSystem.DIALECT_KOTLIN);
 	}
 
 	@Test
@@ -155,6 +192,73 @@ class DefaultProjectRequestToDescriptionConverterTests {
 			.isThrownBy(() -> this.converter.convert(request, this.metadata))
 			.withMessage(
 					"Invalid Spring Boot version '1.5.9.RELEASE', Spring Boot compatibility range is >=2.0.0.RELEASE and <2.3.0.M1");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "not-a-version", "", "99999999999999", "2.99999999999999" })
+	void convertWhenSpringBootVersionIsNotAVersionShouldThrowException(String bootVersion) {
+		ProjectRequest request = createProjectRequest();
+		request.setBootVersion(bootVersion);
+		assertThatExceptionOfType(InvalidProjectRequestException.class)
+			.isThrownBy(() -> this.converter.convert(request, this.metadata))
+			.withMessage("Invalid Spring Boot version '" + bootVersion + "' check project metadata");
+	}
+
+	@Test
+	void convertWhenSpringBootVersionIsNotSetShouldUseDefault() {
+		ProjectRequest request = createProjectRequest();
+		request.setBootVersion(null);
+		ProjectDescription description = this.converter.convert(request, this.metadata);
+		assertThat(description.getPlatformVersion()).isEqualTo(Version.parse("2.4.1"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "2", "2.x", "2.x.x", "2.4", "2.4.x" })
+	void convertShouldResolveWildcardSpringBootVersion(String bootVersion) {
+		ProjectRequest request = createProjectRequest();
+		request.setBootVersion(bootVersion);
+		ProjectDescription description = this.converter.convert(request, this.metadata);
+		assertThat(description.getPlatformVersion()).isEqualTo(Version.parse("2.4.1"));
+	}
+
+	@Test
+	void convertShouldResolveWildcardSpringBootVersionToVersionWithQualifier() {
+		ProjectRequest request = createProjectRequest();
+		request.setBootVersion("2.2.x");
+		ProjectDescription description = this.converter.convert(request, this.metadata);
+		assertThat(description.getPlatformVersion()).isEqualTo(Version.parse("2.2.17.RELEASE"));
+	}
+
+	@Test
+	void convertWhenWildcardSpringBootVersionDoesNotMatchShouldThrowException() {
+		ProjectRequest request = createProjectRequest();
+		request.setBootVersion("2.6.x");
+		assertThatExceptionOfType(InvalidProjectRequestException.class)
+			.isThrownBy(() -> this.converter.convert(request, this.metadata))
+			.withMessage("Invalid Spring Boot version '2.6.x' check project metadata");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "2.x.3", "2.4.x-M1" })
+	void convertWhenSpringBootVersionUsesUnsupportedWildcardShouldThrowException(String bootVersion) {
+		ProjectRequest request = createProjectRequest();
+		request.setBootVersion(bootVersion);
+		assertThatExceptionOfType(InvalidProjectRequestException.class)
+			.isThrownBy(() -> this.converter.convert(request, this.metadata))
+			.withMessage("Invalid Spring Boot version '" + bootVersion + "' check project metadata");
+	}
+
+	@Test
+	void convertWhenWildcardSpringBootVersionResolvesToIncompatibleVersionShouldThrowException() {
+		this.metadata = InitializrMetadataTestBuilder.withDefaults()
+			.setPlatformCompatibilityRange("[2.0.0.RELEASE,2.3.0.M1)")
+			.build();
+		ProjectRequest request = createProjectRequest();
+		request.setBootVersion("2.x.x");
+		assertThatExceptionOfType(InvalidProjectRequestException.class)
+			.isThrownBy(() -> this.converter.convert(request, this.metadata))
+			.withMessage(
+					"Invalid Spring Boot version '2.4.1', Spring Boot compatibility range is >=2.0.0.RELEASE and <2.3.0.M1");
 	}
 
 	@Test
@@ -257,6 +361,7 @@ class DefaultProjectRequestToDescriptionConverterTests {
 		ProjectRequest request = createProjectRequest();
 		request.setPackaging("war");
 		ProjectDescription description = this.converter.convert(request, this.metadata);
+		assertThat(description.getPackaging()).isNotNull();
 		assertThat(description.getPackaging().id()).isEqualTo("war");
 	}
 
@@ -273,6 +378,7 @@ class DefaultProjectRequestToDescriptionConverterTests {
 		ProjectRequest request = createProjectRequest();
 		request.setJavaVersion("1.8");
 		ProjectDescription description = this.converter.convert(request, this.metadata);
+		assertThat(description.getLanguage()).isNotNull();
 		assertThat(description.getLanguage().id()).isEqualTo("java");
 		assertThat(description.getLanguage().jvmVersion()).isEqualTo("1.8");
 	}

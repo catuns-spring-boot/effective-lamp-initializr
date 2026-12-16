@@ -1,31 +1,22 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.support;
 
 import java.util.List;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.spring.initializr.metadata.DefaultMetadataElement;
 import io.spring.initializr.metadata.InitializrConfiguration.Env;
 import io.spring.initializr.metadata.InitializrMetadata;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.json.JsonMapper;
 
 import org.springframework.util.StringUtils;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestTemplate;
 
 /**
@@ -33,19 +24,38 @@ import org.springframework.web.client.RestTemplate;
  * state of the Spring Boot project.
  *
  * @author Stephane Nicoll
+ * @author Moritz Halbritter
  * @see Env#getSpringBootMetadataUrl()
  */
 public class SpringIoInitializrMetadataUpdateStrategy implements InitializrMetadataUpdateStrategy {
 
 	private static final Log logger = LogFactory.getLog(SpringIoInitializrMetadataUpdateStrategy.class);
 
-	private final RestTemplate restTemplate;
+	private final RestClient restClient;
 
-	private final ObjectMapper objectMapper;
+	private final JsonMapper jsonMapper;
 
-	public SpringIoInitializrMetadataUpdateStrategy(RestTemplate restTemplate, ObjectMapper objectMapper) {
-		this.restTemplate = restTemplate;
-		this.objectMapper = objectMapper;
+	/**
+	 * Create a new instance using the specified {@link RestClient}.
+	 * @param restClient the rest client
+	 * @param jsonMapper the json mapper
+	 */
+	public SpringIoInitializrMetadataUpdateStrategy(RestClient restClient, JsonMapper jsonMapper) {
+		this.restClient = restClient;
+		this.jsonMapper = jsonMapper;
+	}
+
+	/**
+	 * Create a new instance using the specified {@link RestTemplate}.
+	 * @param restTemplate the rest template
+	 * @param jsonMapper the json mapper
+	 * @deprecated in favor of
+	 * {@link #SpringIoInitializrMetadataUpdateStrategy(RestClient, JsonMapper)}
+	 */
+	@Deprecated(forRemoval = true)
+	@SuppressWarnings("removal")
+	public SpringIoInitializrMetadataUpdateStrategy(RestTemplate restTemplate, JsonMapper jsonMapper) {
+		this(RestClient.create(restTemplate), jsonMapper);
 	}
 
 	@Override
@@ -68,11 +78,11 @@ public class SpringIoInitializrMetadataUpdateStrategy implements InitializrMetad
 	 * @return the spring boot versions metadata or {@code null} if it could not be
 	 * retrieved
 	 */
-	protected List<DefaultMetadataElement> fetchSpringBootVersions(String url) {
+	protected @Nullable List<DefaultMetadataElement> fetchSpringBootVersions(String url) {
 		if (StringUtils.hasText(url)) {
 			try {
 				logger.info("Fetching Spring Boot metadata from " + url);
-				return new SpringBootMetadataReader(this.objectMapper, this.restTemplate, url).getBootVersions();
+				return new SpringBootMetadataReader(this.jsonMapper, this.restClient, url).getBootVersions();
 			}
 			catch (Exception ex) {
 				logger.warn("Failed to fetch Spring Boot metadata", ex);

@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.versionresolver;
@@ -21,12 +10,14 @@ import java.util.Map;
 
 /**
  * A {@code MavenVersionResolver} is used to resolve the versions of managed dependencies
- * or plugins. Implementations must be thread-safe.
+ * or plugins. Implementations must be thread-safe. Callers must {@link #close() close}
+ * the resolver once it is no longer needed.
  *
  * @author Andy Wilkinson
  * @author Stephane Nicoll
+ * @author Moritz Halbritter
  */
-public interface MavenVersionResolver {
+public interface MavenVersionResolver extends AutoCloseable {
 
 	/**
 	 * Resolves the versions in the managed dependencies of the bom identified by the
@@ -49,6 +40,14 @@ public interface MavenVersionResolver {
 	 * {@code version}
 	 */
 	Map<String, String> resolvePlugins(String groupId, String artifactId, String version);
+
+	/**
+	 * Closes this resolver and releases its resources. The resolver cannot be used
+	 * afterwards.
+	 */
+	@Override
+	default void close() {
+	}
 
 	/**
 	 * Creates a new {@code MavenVersionResolver} that uses the given {@code location} for

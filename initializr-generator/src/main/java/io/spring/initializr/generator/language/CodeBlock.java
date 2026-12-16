@@ -1,28 +1,19 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.language;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collector;
 import java.util.stream.StreamSupport;
 
 import io.spring.initializr.generator.io.IndentingWriter;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.util.ClassUtils;
 
@@ -63,13 +54,13 @@ public final class CodeBlock {
 
 	private final List<String> parts;
 
-	private final List<Object> args;
+	private final List<@Nullable Object> args;
 
 	private final List<String> imports;
 
 	private CodeBlock(Builder builder) {
 		this.parts = List.copyOf(builder.parts);
-		this.args = List.copyOf(builder.args);
+		this.args = Collections.unmodifiableList(new ArrayList<>(builder.args));
 		this.imports = List.copyOf(builder.imports);
 	}
 
@@ -142,7 +133,7 @@ public final class CodeBlock {
 	 * @return a new instance
 	 * @see #builder()
 	 */
-	public static CodeBlock of(String format, Object... args) {
+	public static CodeBlock of(String format, @Nullable Object... args) {
 		return new Builder().add(format, args).build();
 	}
 
@@ -154,7 +145,7 @@ public final class CodeBlock {
 	 * @return a new instance
 	 * @see #builder()
 	 */
-	public static CodeBlock ofStatement(String format, Object... args) {
+	public static CodeBlock ofStatement(String format, @Nullable Object... args) {
 		return new Builder().addStatement(format, args).build();
 	}
 
@@ -195,7 +186,7 @@ public final class CodeBlock {
 
 		private final List<String> parts = new ArrayList<>();
 
-		private final List<Object> args = new ArrayList<>();
+		private final List<@Nullable Object> args = new ArrayList<>();
 
 		private final List<String> imports = new ArrayList<>();
 
@@ -221,7 +212,7 @@ public final class CodeBlock {
 		 * @param args the arguments, if any
 		 * @return this for method chaining
 		 */
-		public Builder add(String format, Object... args) {
+		public Builder add(String format, @Nullable Object... args) {
 			int relativeParameterCount = 0;
 
 			for (int p = 0; p < format.length();) {
@@ -262,28 +253,28 @@ public final class CodeBlock {
 			return c == '$' || c == ']';
 		}
 
-		private void addArgument(String format, char c, Object arg) {
+		private void addArgument(String format, char c, @Nullable Object arg) {
 			switch (c) {
 				case 'L' -> this.args.add(arg(arg));
 				case 'S' -> this.args.add(argToString(arg));
 				case 'T' -> this.args.add(argToType(arg));
-				default -> throw new IllegalArgumentException(
-						String.format("Unsupported placeholder '$%s' for '%s'", c, format));
+				default ->
+					throw new IllegalArgumentException("Unsupported placeholder '$%s' for '%s'".formatted(c, format));
 			}
 		}
 
-		private Object arg(Object arg) {
+		private @Nullable Object arg(@Nullable Object arg) {
 			if (arg instanceof CodeBlock code) {
 				this.imports.addAll(code.getImports());
 			}
 			return arg;
 		}
 
-		private String argToString(Object arg) {
+		private @Nullable String argToString(@Nullable Object arg) {
 			return (arg != null) ? String.valueOf(arg) : null;
 		}
 
-		private String argToType(Object arg) {
+		private String argToType(@Nullable Object arg) {
 			if (arg instanceof Class<?> type) {
 				this.imports.add(type.getName());
 				return type.getSimpleName();
@@ -317,7 +308,7 @@ public final class CodeBlock {
 		 * @param args the arguments, if any
 		 * @return this for method chaining
 		 */
-		public Builder addStatement(String format, Object... args) {
+		public Builder addStatement(String format, @Nullable Object... args) {
 			add(format, args);
 			this.parts.add("$]");
 			return this;
@@ -345,9 +336,11 @@ public final class CodeBlock {
 		String statementSeparator();
 
 		/**
-		 * Return the code that represents an array for the specified values.
+		 * Return the code that represents an array annotation attribute value for the
+		 * specified values. Implementations may omit the array syntax for a single value
+		 * if the language allows it.
 		 * @param values the values of the array
-		 * @return an array defining the specified values
+		 * @return the code for the specified values
 		 */
 		CodeBlock arrayOf(CodeBlock... values);
 
@@ -360,6 +353,17 @@ public final class CodeBlock {
 		 */
 		CodeBlock classReference(ClassName className);
 
+		/**
+		 * Return the code that starts an annotation used as an attribute value of another
+		 * annotation. For instance with java, a nested {@code com.example.Test}
+		 * annotation would start with {@code @Test}.
+		 * @param className the class name of the nested annotation
+		 * @return the start of the nested annotation
+		 */
+		default CodeBlock nestedAnnotation(ClassName className) {
+			return CodeBlock.of("@$T", className);
+		}
+
 	}
 
 	private static final class JavaFormattingOptions implements FormattingOptions {
@@ -371,6 +375,9 @@ public final class CodeBlock {
 
 		@Override
 		public CodeBlock arrayOf(CodeBlock... values) {
+			if (values.length == 1) {
+				return values[0];
+			}
 			return CodeBlock.of("{ $L }", CodeBlock.join(Arrays.asList(values), ", "));
 		}
 

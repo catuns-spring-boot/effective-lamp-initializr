@@ -1,22 +1,13 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.buildsystem;
 
 import java.util.Objects;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * A Maven repository.
@@ -37,7 +28,7 @@ public class MavenRepository {
 
 	private final String id;
 
-	private final String name;
+	private final @Nullable String name;
 
 	private final String url;
 
@@ -80,7 +71,7 @@ public class MavenRepository {
 	 * Return the name of the repository.
 	 * @return the repository name
 	 */
-	public String getName() {
+	public @Nullable String getName() {
 		return this.name;
 	}
 
@@ -109,7 +100,7 @@ public class MavenRepository {
 	}
 
 	@Override
-	public boolean equals(Object o) {
+	public boolean equals(@Nullable Object o) {
 		if (this == o) {
 			return true;
 		}
@@ -134,7 +125,7 @@ public class MavenRepository {
 
 		private String id;
 
-		private String name;
+		private @Nullable String name;
 
 		private String url;
 
@@ -168,7 +159,7 @@ public class MavenRepository {
 		 * @param name the name
 		 * @return this for method chaining
 		 */
-		public Builder name(String name) {
+		public Builder name(@Nullable String name) {
 			this.name = name;
 			return this;
 		}

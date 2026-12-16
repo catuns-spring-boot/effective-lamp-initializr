@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.spring.documentation;
@@ -59,29 +48,59 @@ public final class GettingStartedSection extends PreDefinedSection {
 		return allSections;
 	}
 
+	/**
+	 * Add a link to the reference documentation.
+	 * @param href the URL of the link
+	 * @param description the description of the link
+	 * @return this for method chaining
+	 */
 	public GettingStartedSection addReferenceDocLink(String href, String description) {
 		this.referenceDocs.addItem(new Link(href, description));
 		return this;
 	}
 
+	/**
+	 * Return the section of reference documentation links.
+	 * @return the reference documentation section
+	 */
 	public BulletedSection<Link> referenceDocs() {
 		return this.referenceDocs;
 	}
 
+	/**
+	 * Add a link to a guide.
+	 * @param href the URL of the link
+	 * @param description the description of the link
+	 * @return this for method chaining
+	 */
 	public GettingStartedSection addGuideLink(String href, String description) {
 		this.guides.addItem(new Link(href, description));
 		return this;
 	}
 
+	/**
+	 * Return the section of guide links.
+	 * @return the guides section
+	 */
 	public BulletedSection<Link> guides() {
 		return this.guides;
 	}
 
+	/**
+	 * Add an additional link.
+	 * @param href the URL of the link
+	 * @param description the description of the link
+	 * @return this for method chaining
+	 */
 	public GettingStartedSection addAdditionalLink(String href, String description) {
 		this.additionalLinks.addItem(new Link(href, description));
 		return this;
 	}
 
+	/**
+	 * Return the section of additional links.
+	 * @return the additional links section
+	 */
 	public BulletedSection<Link> additionalLinks() {
 		return this.additionalLinks;
 	}

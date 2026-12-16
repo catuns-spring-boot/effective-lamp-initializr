@@ -1,78 +1,58 @@
 package io.spring.initializr.generator.spring.properties;
 
-import io.spring.initializr.generator.configuration.format.ConfigurationFileFormat;
-import io.spring.initializr.generator.configuration.format.properties.PropertiesFormat;
-import io.spring.initializr.generator.configuration.format.yaml.YamlFormat;
 import xyz.catuns.initializr.generator.spring.document.Container;
 import xyz.catuns.initializr.generator.spring.properties.ProfileType;
-
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Map;
 
 import static xyz.catuns.initializr.generator.spring.properties.ProfileType.DEFAULT;
 
 /**
- * Extended ApplicationProperties that supports multiple Spring profiles.
+ * Gives access to the {@link ApplicationPropertiesFile file} of each {@link ProfileType}
+ * of an {@link ApplicationProperties}. Files are written by the application properties
+ * contributors, in the project's configuration file format.
+ *
+ * @author Devin Catuns
  */
-public class ApplicationPropertiesContainer extends Container<ProfileType, ApplicationProperties> {
+public class ApplicationPropertiesContainer extends Container<ProfileType, ApplicationPropertiesFile> {
 
-	public static ConfigurationFileFormat DEFAULT_FILE_FORMAT = new YamlFormat();
-
-	private final ConfigurationFileFormat fileFormat;
+	private final ApplicationProperties properties;
 
 	/**
-	 * @param defaultProperties {@link ProfileType#DEFAULT} application properties
-	 * @param fileFormat {@link ConfigurationFileFormat#id()}
+	 * Create a container backed by the given application properties.
+	 * @param properties the application properties that hold the profile files
 	 */
-	public ApplicationPropertiesContainer(ApplicationProperties defaultProperties, ConfigurationFileFormat fileFormat) {
-		this.items.put(DEFAULT, defaultProperties);
-		this.fileFormat = fileFormat;
+	public ApplicationPropertiesContainer(ApplicationProperties properties) {
+		this.properties = properties;
+		this.items.put(DEFAULT, file(properties, DEFAULT));
 	}
 
-	public ApplicationPropertiesContainer(ApplicationProperties defaultProperties) {
-		this(defaultProperties, DEFAULT_FILE_FORMAT);
-	}
-
+	/**
+	 * Create a container backed by new application properties.
+	 */
 	public ApplicationPropertiesContainer() {
 		this(new ApplicationProperties());
 	}
 
+	/**
+	 * Return the file of the given profile, creating it if necessary.
+	 * @param profile the profile
+	 * @return the file of the profile
+	 */
 	@Override
-	public ApplicationProperties resolve(ProfileType item) {
-		return this.items.computeIfAbsent(item, k -> new ApplicationProperties());
+	public ApplicationPropertiesFile resolve(ProfileType profile) {
+		return this.items.computeIfAbsent(profile, (key) -> file(this.properties, key));
 	}
 
 	/**
-	 * Contribute all files (main + profiles) to the project.
+	 * Return the application properties that hold the profile files.
+	 * @return the application properties
 	 */
-	public void contributeAll(Path projectRoot) throws IOException {
-		Files.createDirectories(projectRoot.resolve("src/main/resources"));
-		Files.createDirectories(projectRoot.resolve("src/test/resources"));
-
-		// Write profile-specific YAMLs
-		for (Map.Entry<ProfileType, ApplicationProperties> entry : this.items.entrySet()) {
-			ProfileType profile = entry.getKey();
-			ApplicationProperties props = entry.getValue();
-
-			if (props != null) {
-				Path profilePath = resolveProfilePath(projectRoot, profile);
-				try (PrintWriter writer = new PrintWriter(Files.newBufferedWriter(profilePath))) {
-					switch (this.fileFormat.id()) {
-						case PropertiesFormat.ID -> props.writeProperties(writer);
-						case YamlFormat.ID -> props.writeYaml(writer);
-						default -> throw new IllegalStateException("No file format provided");
-					}
-				}
-			}
-		}
+	public ApplicationProperties getProperties() {
+		return this.properties;
 	}
 
-	private Path resolveProfilePath(Path projectRoot, ProfileType profile) {
-		return projectRoot
-			.resolve(String.join("/", "src", profile.getRootPackage(), "resources", profile.getFilename()));
+	private static ApplicationPropertiesFile file(ApplicationProperties properties, ProfileType profile) {
+		return (profile == DEFAULT) ? properties.file(profile.getSourceSet())
+				: properties.file(profile.getSourceSet(), profile.getProfileName());
 	}
 
 }

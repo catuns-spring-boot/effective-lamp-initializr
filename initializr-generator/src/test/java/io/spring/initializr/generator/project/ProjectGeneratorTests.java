@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.project;
@@ -90,6 +79,18 @@ class ProjectGeneratorTests {
 	}
 
 	@Test
+	void generateKeepChangesRecordedByProjectDescriptionCustomizer() {
+		ProjectGenerator generator = new ProjectGenerator((context) -> context
+			.registerBean(ProjectDescriptionCustomizer.class, () -> (description) -> description.getChanges()
+				.add(ProjectDescriptionField.JVM_VERSION, "test reason")));
+		MutableProjectDescription description = new MutableProjectDescription();
+		generator.generate(description, (context) -> context.getBean(ProjectDescription.class));
+		assertThat(description.getChanges().get(ProjectDescriptionField.JVM_VERSION)).isNotNull()
+			.extracting(ProjectDescriptionChange::getReason)
+			.isEqualTo("test reason");
+	}
+
+	@Test
 	void generateInvokeContextInitializerBeforeContextIsRefreshed() {
 		ProjectGenerator generator = new ProjectGenerator((context) -> {
 			assertThat(context.isActive()).isFalse();
@@ -124,7 +125,7 @@ class ProjectGeneratorTests {
 			context.registerBean("second", ProjectDescriptionCustomizer.class, () -> firstCustomizer);
 		});
 		MutableProjectDescription description = new MutableProjectDescription();
-		generator.generate(description, (context) -> null);
+		generator.generate(description, (context) -> new Object());
 		InOrder inOrder = inOrder(firstCustomizer, secondCustomizer);
 		inOrder.verify(firstCustomizer).customize(description);
 		inOrder.verify(secondCustomizer).customize(description);

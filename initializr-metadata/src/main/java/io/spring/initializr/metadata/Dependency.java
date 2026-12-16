@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.metadata;
@@ -22,10 +11,12 @@ import java.util.StringTokenizer;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import io.spring.initializr.generator.version.InvalidVersionException;
 import io.spring.initializr.generator.version.Version;
 import io.spring.initializr.generator.version.VersionParser;
 import io.spring.initializr.generator.version.VersionRange;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
@@ -38,20 +29,22 @@ import xyz.catuns.initializr.metadata.DependencyType;
  *
  * @author Stephane Nicoll
  */
-@JsonInclude(JsonInclude.Include.NON_EMPTY)
+@JsonInclude(Include.NON_EMPTY)
 public class Dependency extends MetadataElement implements Describable {
 
 	/**
 	 * Custom metadata for enhanced generation.
 	 */
 	@JsonIgnore
-	private CustomDependencyMetadata customMetadata;
+	private @Nullable CustomDependencyMetadata customMetadata;
 
 	public CustomDependencyMetadata getCustomMetadata() {
-		if (this.customMetadata == null) {
-			this.customMetadata = new CustomDependencyMetadata();
+		CustomDependencyMetadata metadata = this.customMetadata;
+		if (metadata == null) {
+			metadata = new CustomDependencyMetadata();
+			this.customMetadata = metadata;
 		}
-		return this.customMetadata;
+		return metadata;
 	}
 
 	public void setCustomMetadata(CustomDependencyMetadata customMetadata) {
@@ -130,35 +123,35 @@ public class Dependency extends MetadataElement implements Describable {
 
 	private List<String> facets = new ArrayList<>();
 
-	private String groupId;
+	private @Nullable String groupId;
 
-	private String artifactId;
+	private @Nullable String artifactId;
 
-	private String version;
+	private @Nullable String version;
 
-	private String classifier;
+	private @Nullable String classifier;
 
-	private String type;
+	private @Nullable String type;
 
 	private List<Mapping> mappings = new ArrayList<>();
 
 	private String scope = SCOPE_COMPILE;
 
-	private String description;
+	private @Nullable String description;
 
-	private String compatibilityRange;
-
-	@JsonIgnore
-	private String versionRequirement;
+	private @Nullable String compatibilityRange;
 
 	@JsonIgnore
-	private VersionRange range;
+	private @Nullable String versionRequirement;
 
-	private String bom;
+	@JsonIgnore
+	private @Nullable VersionRange range;
 
-	private String repository;
+	private @Nullable String bom;
 
-	@JsonInclude(JsonInclude.Include.NON_DEFAULT)
+	private @Nullable String repository;
+
+	@JsonInclude(Include.NON_DEFAULT)
 	private int weight;
 
 	/**
@@ -197,11 +190,16 @@ public class Dependency extends MetadataElement implements Describable {
 		this.links.addAll(dependency.links);
 	}
 
-	public void setScope(String scope) {
-		if (!SCOPE_ALL.contains(scope)) {
+	/**
+	 * Set the scope. Uses {@value #SCOPE_COMPILE} if {@code null}.
+	 * @param scope the scope
+	 * @throws InvalidInitializrMetadataException if the scope is invalid
+	 */
+	public void setScope(@Nullable String scope) {
+		if (scope != null && !SCOPE_ALL.contains(scope)) {
 			throw new InvalidInitializrMetadataException("Invalid scope " + scope + " must be one of " + SCOPE_ALL);
 		}
-		this.scope = scope;
+		this.scope = (scope != null) ? scope : SCOPE_COMPILE;
 	}
 
 	public void setCompatibilityRange(String compatibilityRange) {
@@ -259,6 +257,11 @@ public class Dependency extends MetadataElement implements Describable {
 		return this;
 	}
 
+	/**
+	 * Parse the compatibility range of this dependency and its mappings.
+	 * @param versionParser the version parser to use
+	 * @throws InvalidInitializrMetadataException if a compatibility range is invalid
+	 */
 	public void updateCompatibilityRange(VersionParser versionParser) {
 		if (this.compatibilityRange != null) {
 			try {
@@ -293,7 +296,8 @@ public class Dependency extends MetadataElement implements Describable {
 	 */
 	public Dependency resolve(Version bootVersion) {
 		for (Mapping mapping : this.mappings) {
-			if (mapping.range.match(bootVersion)) {
+			VersionRange range = mapping.getRange();
+			if (range != null && range.match(bootVersion)) {
 				Dependency dependency = new Dependency(this);
 				dependency.groupId = (mapping.groupId != null) ? mapping.groupId : this.groupId;
 				dependency.artifactId = (mapping.artifactId != null) ? mapping.artifactId : this.artifactId;
@@ -301,8 +305,8 @@ public class Dependency extends MetadataElement implements Describable {
 				dependency.starter = (mapping.starter != null) ? mapping.starter : this.starter;
 				dependency.bom = (mapping.bom != null) ? mapping.bom : this.bom;
 				dependency.repository = (mapping.repository != null) ? mapping.repository : this.repository;
-				dependency.versionRequirement = mapping.range.toString();
-				dependency.mappings = null;
+				dependency.versionRequirement = range.toString();
+				dependency.mappings.clear();
 				return dependency;
 			}
 		}
@@ -330,8 +334,9 @@ public class Dependency extends MetadataElement implements Describable {
 			throw new IllegalArgumentException(
 					"Could not generate id for " + this + ": at least groupId and artifactId must be set.");
 		}
-		setId(this.groupId + ":" + this.artifactId);
-		return getId();
+		String id = this.groupId + ":" + this.artifactId;
+		setId(id);
+		return id;
 	}
 
 	public List<String> getAliases() {
@@ -350,19 +355,19 @@ public class Dependency extends MetadataElement implements Describable {
 		this.facets = facets;
 	}
 
-	public String getGroupId() {
+	public @Nullable String getGroupId() {
 		return this.groupId;
 	}
 
-	public void setGroupId(String groupId) {
+	public void setGroupId(@Nullable String groupId) {
 		this.groupId = groupId;
 	}
 
-	public String getArtifactId() {
+	public @Nullable String getArtifactId() {
 		return this.artifactId;
 	}
 
-	public void setArtifactId(String artifactId) {
+	public void setArtifactId(@Nullable String artifactId) {
 		this.artifactId = artifactId;
 	}
 
@@ -371,7 +376,7 @@ public class Dependency extends MetadataElement implements Describable {
 	 * managed by the project and does not need to be specified.
 	 * @return the default version or {@code null}
 	 */
-	public String getVersion() {
+	public @Nullable String getVersion() {
 		return this.version;
 	}
 
@@ -384,7 +389,7 @@ public class Dependency extends MetadataElement implements Describable {
 	 * available.
 	 * @return the classifier or {@code null}
 	 */
-	public String getClassifier() {
+	public @Nullable String getClassifier() {
 		return this.classifier;
 	}
 
@@ -397,7 +402,7 @@ public class Dependency extends MetadataElement implements Describable {
 	 * used (i.e. {@code jar}).
 	 * @return the type or {@code null}
 	 */
-	public String getType() {
+	public @Nullable String getType() {
 		return this.type;
 	}
 
@@ -419,43 +424,43 @@ public class Dependency extends MetadataElement implements Describable {
 	}
 
 	@Override
-	public String getDescription() {
+	public @Nullable String getDescription() {
 		return this.description;
 	}
 
-	public void setDescription(String description) {
+	public void setDescription(@Nullable String description) {
 		this.description = description;
 	}
 
-	public String getVersionRequirement() {
+	public @Nullable String getVersionRequirement() {
 		return this.versionRequirement;
 	}
 
-	public void setVersionRequirement(String versionRequirement) {
+	public void setVersionRequirement(@Nullable String versionRequirement) {
 		this.versionRequirement = versionRequirement;
 	}
 
-	public VersionRange getRange() {
+	public @Nullable VersionRange getRange() {
 		return this.range;
 	}
 
-	public void setRange(VersionRange range) {
+	public void setRange(@Nullable VersionRange range) {
 		this.range = range;
 	}
 
-	public String getBom() {
+	public @Nullable String getBom() {
 		return this.bom;
 	}
 
-	public void setBom(String bom) {
+	public void setBom(@Nullable String bom) {
 		this.bom = bom;
 	}
 
-	public String getRepository() {
+	public @Nullable String getRepository() {
 		return this.repository;
 	}
 
-	public void setRepository(String repository) {
+	public void setRepository(@Nullable String repository) {
 		this.repository = repository;
 	}
 
@@ -495,7 +500,7 @@ public class Dependency extends MetadataElement implements Describable {
 		return this.scope;
 	}
 
-	public String getCompatibilityRange() {
+	public @Nullable String getCompatibilityRange() {
 		return this.compatibilityRange;
 	}
 
@@ -505,17 +510,37 @@ public class Dependency extends MetadataElement implements Describable {
 				+ this.artifactId + '\'' + ", version='" + this.version + '\'' + '}';
 	}
 
-	public static Dependency create(String groupId, String artifactId, String version, String scope) {
+	/**
+	 * Create a {@link Dependency} without an ID.
+	 * @param groupId the group ID
+	 * @param artifactId the artifact ID
+	 * @param version the version
+	 * @param scope the scope
+	 * @return the dependency
+	 */
+	public static Dependency create(@Nullable String groupId, @Nullable String artifactId, @Nullable String version,
+			@Nullable String scope) {
 		Dependency dependency = withId(null, groupId, artifactId, version);
 		dependency.setScope(scope);
 		return dependency;
 	}
 
+	/**
+	 * Create a Spring Boot starter dependency.
+	 * @param name the name of the starter, for example {@code web}
+	 * @return the dependency
+	 */
 	public static Dependency createSpringBootStarter(String name) {
 		return createSpringBootStarter(name, null);
 	}
 
-	public static Dependency createSpringBootStarter(String name, String scope) {
+	/**
+	 * Create a Spring Boot starter dependency.
+	 * @param name the name of the starter, for example {@code web}
+	 * @param scope the scope
+	 * @return the dependency
+	 */
+	public static Dependency createSpringBootStarter(String name, @Nullable String scope) {
 		Dependency dependency = new Dependency();
 		dependency.asSpringBootStarter(name);
 		if (StringUtils.hasText(scope)) {
@@ -524,7 +549,17 @@ public class Dependency extends MetadataElement implements Describable {
 		return dependency;
 	}
 
-	public static Dependency withId(String id, String groupId, String artifactId, String version, String scope) {
+	/**
+	 * Create a {@link Dependency}.
+	 * @param id the ID
+	 * @param groupId the group ID
+	 * @param artifactId the artifact ID
+	 * @param version the version
+	 * @param scope the scope
+	 * @return the dependency
+	 */
+	public static Dependency withId(@Nullable String id, @Nullable String groupId, @Nullable String artifactId,
+			@Nullable String version, @Nullable String scope) {
 		Dependency dependency = new Dependency();
 		dependency.setId(id);
 		dependency.groupId = groupId;
@@ -534,20 +569,47 @@ public class Dependency extends MetadataElement implements Describable {
 		return dependency;
 	}
 
-	public static Dependency withId(String id, String groupId, String artifactId, String version) {
+	/**
+	 * Create a {@link Dependency} with compile scope.
+	 * @param id the ID
+	 * @param groupId the group ID
+	 * @param artifactId the artifact ID
+	 * @param version the version
+	 * @return the dependency
+	 */
+	public static Dependency withId(@Nullable String id, @Nullable String groupId, @Nullable String artifactId,
+			@Nullable String version) {
 		return withId(id, groupId, artifactId, version, null);
 	}
 
-	public static Dependency withId(String id, String groupId, String artifactId) {
+	/**
+	 * Create a {@link Dependency} with compile scope and no version.
+	 * @param id the ID
+	 * @param groupId the group ID
+	 * @param artifactId the artifact ID
+	 * @return the dependency
+	 */
+	public static Dependency withId(@Nullable String id, @Nullable String groupId, @Nullable String artifactId) {
 		return withId(id, groupId, artifactId, null);
 	}
 
-	public static Dependency withId(String id, String scope) {
+	/**
+	 * Create a {@link Dependency} without coordinates.
+	 * @param id the ID
+	 * @param scope the scope
+	 * @return the dependency
+	 */
+	public static Dependency withId(@Nullable String id, @Nullable String scope) {
 		Dependency dependency = withId(id, null, null);
 		dependency.setScope(scope);
 		return dependency;
 	}
 
+	/**
+	 * Create a {@link Dependency} with compile scope and without coordinates.
+	 * @param id the ID
+	 * @return the dependency
+	 */
 	public static Dependency withId(String id) {
 		return withId(id, SCOPE_COMPILE);
 	}
@@ -560,105 +622,117 @@ public class Dependency extends MetadataElement implements Describable {
 		/**
 		 * The compatibility range of this mapping.
 		 */
-		private String compatibilityRange;
+		private @Nullable String compatibilityRange;
 
 		/**
 		 * The version to use for this mapping or {@code null} to use the default.
 		 */
-		private String groupId;
+		private @Nullable String groupId;
 
 		/**
 		 * The groupId to use for this mapping or {@code null} to use the default.
 		 */
-		private String artifactId;
+		private @Nullable String artifactId;
 
 		/**
 		 * The artifactId to use for this mapping or {@code null} to use the default.
 		 */
-		private String version;
+		private @Nullable String version;
 
 		/**
 		 * The starter setting to use for the mapping or {@code null} to use the default.
 		 */
-		private Boolean starter;
+		private @Nullable Boolean starter;
 
 		/**
 		 * The extra Bill of Materials to use for this mapping or {@code null} to use the
 		 * default.
 		 */
-		private String bom;
+		private @Nullable String bom;
 
 		/**
 		 * The extra repository to use for this mapping or {@code null} to use the
 		 * default.
 		 */
-		private String repository;
+		private @Nullable String repository;
 
 		@JsonIgnore
-		private VersionRange range;
+		private @Nullable VersionRange range;
 
-		public String getGroupId() {
+		public @Nullable String getGroupId() {
 			return this.groupId;
 		}
 
-		public void setGroupId(String groupId) {
+		public void setGroupId(@Nullable String groupId) {
 			this.groupId = groupId;
 		}
 
-		public String getArtifactId() {
+		public @Nullable String getArtifactId() {
 			return this.artifactId;
 		}
 
-		public void setArtifactId(String artifactId) {
+		public void setArtifactId(@Nullable String artifactId) {
 			this.artifactId = artifactId;
 		}
 
-		public String getVersion() {
+		public @Nullable String getVersion() {
 			return this.version;
 		}
 
-		public void setVersion(String version) {
+		public void setVersion(@Nullable String version) {
 			this.version = version;
 		}
 
-		public Boolean getStarter() {
+		public @Nullable Boolean getStarter() {
 			return this.starter;
 		}
 
-		public void setStarter(Boolean starter) {
+		public void setStarter(@Nullable Boolean starter) {
 			this.starter = starter;
 		}
 
-		public String getBom() {
+		public @Nullable String getBom() {
 			return this.bom;
 		}
 
-		public void setBom(String bom) {
+		public void setBom(@Nullable String bom) {
 			this.bom = bom;
 		}
 
-		public String getRepository() {
+		public @Nullable String getRepository() {
 			return this.repository;
 		}
 
-		public void setRepository(String repository) {
+		public void setRepository(@Nullable String repository) {
 			this.repository = repository;
 		}
 
-		public VersionRange getRange() {
+		public @Nullable VersionRange getRange() {
 			return this.range;
 		}
 
-		public String getCompatibilityRange() {
+		public @Nullable String getCompatibilityRange() {
 			return this.compatibilityRange;
 		}
 
-		public void setCompatibilityRange(String compatibilityRange) {
+		public void setCompatibilityRange(@Nullable String compatibilityRange) {
 			this.compatibilityRange = compatibilityRange;
 		}
 
-		public static Mapping create(String range, String groupId, String artifactId, String version, Boolean starter,
-				String bom, String repository) {
+		/**
+		 * Create a {@link Mapping}.
+		 * @param range the compatibility range
+		 * @param groupId the group ID
+		 * @param artifactId the artifact ID
+		 * @param version the version
+		 * @param starter whether the dependency is a starter
+		 * @param bom the ID of the bom
+		 * @param repository the ID of the repository
+		 * @return the mapping
+		 */
+		public static Mapping create(@Nullable String range, @Nullable String groupId, @Nullable String artifactId,
+				@Nullable String version, @Nullable Boolean starter, @Nullable String bom,
+				@Nullable String repository) {
 			Mapping mapping = new Mapping();
 			mapping.compatibilityRange = range;
 			mapping.groupId = groupId;

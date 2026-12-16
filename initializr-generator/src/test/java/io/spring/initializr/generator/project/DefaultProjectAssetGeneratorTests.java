@@ -1,24 +1,16 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.project;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 
+import io.spring.initializr.generator.project.contributor.ProjectContributor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -83,6 +75,76 @@ class DefaultProjectAssetGeneratorTests {
 			}
 		}).isInstanceOf(NoSuchBeanDefinitionException.class)
 			.hasMessageContaining(ProjectDirectoryFactory.class.getName());
+	}
+
+	@Test
+	void generationRejectsAbsoluteBaseDirectory(@TempDir Path tempDir) throws Exception {
+		MutableProjectDescription description = new MutableProjectDescription();
+		description.setBaseDirectory("/etc/absolute");
+		ProjectDirectoryFactory factory = mock(ProjectDirectoryFactory.class);
+		given(factory.createProjectDirectory(description)).willReturn(tempDir);
+		assertThatThrownBy(() -> {
+			try (ProjectGenerationContext context = new ProjectGenerationContext()) {
+				context.registerBean(ProjectDescription.class, () -> description);
+				context.refresh();
+				new DefaultProjectAssetGenerator(factory).generate(context);
+			}
+		}).isInstanceOf(ProjectGenerationException.class)
+			.hasMessageContaining("must be contained within the project root directory");
+	}
+
+	@Test
+	void generationRejectsPathTraversalBaseDirectory(@TempDir Path tempDir) throws Exception {
+		MutableProjectDescription description = new MutableProjectDescription();
+		description.setBaseDirectory("../dirup");
+		ProjectDirectoryFactory factory = mock(ProjectDirectoryFactory.class);
+		given(factory.createProjectDirectory(description)).willReturn(tempDir);
+		assertThatThrownBy(() -> {
+			try (ProjectGenerationContext context = new ProjectGenerationContext()) {
+				context.registerBean(ProjectDescription.class, () -> description);
+				context.refresh();
+				new DefaultProjectAssetGenerator(factory).generate(context);
+			}
+		}).isInstanceOf(ProjectGenerationException.class)
+			.hasMessageContaining("must be contained within the project root directory");
+	}
+
+	@Test
+	void generationWithInvalidBaseDirectoryDeletesProjectRoot(@TempDir Path tempDir) throws IOException {
+		MutableProjectDescription description = new MutableProjectDescription();
+		description.setBaseDirectory("\0");
+		ProjectDirectoryFactory factory = mock(ProjectDirectoryFactory.class);
+		Path root = Files.createDirectory(tempDir.resolve("project"));
+		given(factory.createProjectDirectory(description)).willReturn(root);
+		assertThatThrownBy(() -> {
+			try (ProjectGenerationContext context = new ProjectGenerationContext()) {
+				context.registerBean(ProjectDescription.class, () -> description);
+				context.refresh();
+				new DefaultProjectAssetGenerator(factory).generate(context);
+			}
+		}).isInstanceOf(InvalidPathException.class);
+		assertThat(root).doesNotExist();
+	}
+
+	@Test
+	void generationWithFailingContributorDeletesProjectRoot(@TempDir Path tempDir) throws IOException {
+		MutableProjectDescription description = new MutableProjectDescription();
+		ProjectDirectoryFactory factory = mock(ProjectDirectoryFactory.class);
+		Path root = tempDir.resolve("project");
+		given(factory.createProjectDirectory(description)).willReturn(root);
+		ProjectContributor contributor = (projectRoot) -> {
+			Files.createFile(projectRoot.resolve("test.txt"));
+			throw new IOException("Simulated failure");
+		};
+		assertThatThrownBy(() -> {
+			try (ProjectGenerationContext context = new ProjectGenerationContext()) {
+				context.registerBean(ProjectDescription.class, () -> description);
+				context.registerBean(ProjectContributor.class, () -> contributor);
+				context.refresh();
+				new DefaultProjectAssetGenerator(factory).generate(context);
+			}
+		}).isInstanceOf(IOException.class).hasMessage("Simulated failure");
+		assertThat(root).doesNotExist();
 	}
 
 	@Test

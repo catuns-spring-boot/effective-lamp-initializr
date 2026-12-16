@@ -14,6 +14,8 @@
 
 package xyz.catuns.initializr.generator.spring.document;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.function.Consumer;
 
 /**
@@ -28,7 +30,7 @@ public interface Resolver<K, V> {
 	 * @param key the key of the document
 	 * @return the document with that key or {@code null}
 	 */
-	V resolve(K key);
+	@Nullable V resolve(K key);
 
 	/**
 	 * Do something with a {@link V} with the specified {@code key}. If no such item

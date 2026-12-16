@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.project;
@@ -32,6 +21,7 @@ import io.spring.initializr.generator.project.ProjectDescription;
 import io.spring.initializr.generator.project.ProjectGenerationContext;
 import io.spring.initializr.generator.project.ProjectGenerationException;
 import io.spring.initializr.generator.project.ProjectGenerator;
+import io.spring.initializr.generator.version.Version;
 import io.spring.initializr.metadata.InitializrMetadata;
 import io.spring.initializr.metadata.InitializrMetadataProvider;
 import io.spring.initializr.metadata.support.MetadataBuildItemResolver;
@@ -39,6 +29,8 @@ import io.spring.initializr.metadata.support.MetadataBuildItemResolver;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.util.Assert;
+import org.springframework.util.CollectionUtils;
 import org.springframework.util.FileSystemUtils;
 
 /**
@@ -47,6 +39,7 @@ import org.springframework.util.FileSystemUtils;
  *
  * @param <R> the concrete {@link ProjectRequest} type
  * @author Madhura Bhave
+ * @author Moritz Halbritter
  * @see ProjectAssetGenerator
  */
 public class ProjectGenerationInvoker<R extends ProjectRequest> {
@@ -98,9 +91,24 @@ public class ProjectGenerationInvoker<R extends ProjectRequest> {
 	private ProjectAssetGenerator<ProjectGenerationResult> generateProject(ProjectDescription description, R request) {
 		return (context) -> {
 			Path projectDir = getProjectAssetGenerator(description).generate(context);
-			publishProjectGeneratedEvent(request, context);
-			return new ProjectGenerationResult(context.getBean(ProjectDescription.class), projectDir);
+			try {
+				publishProjectGeneratedEvent(request, context);
+				return new ProjectGenerationResult(context.getBean(ProjectDescription.class), projectDir);
+			}
+			catch (RuntimeException ex) {
+				deleteQuietly(projectDir, ex);
+				throw ex;
+			}
 		};
+	}
+
+	private void deleteQuietly(Path projectDir, Exception cause) {
+		try {
+			FileSystemUtils.deleteRecursively(projectDir);
+		}
+		catch (IOException ex) {
+			cause.addSuppressed(ex);
+		}
 	}
 
 	/**
@@ -179,7 +187,7 @@ public class ProjectGenerationInvoker<R extends ProjectRequest> {
 	 */
 	public void cleanTempFiles(Path dir) {
 		List<Path> tempFiles = this.temporaryFiles.remove(dir);
-		if (!tempFiles.isEmpty()) {
+		if (!CollectionUtils.isEmpty(tempFiles)) {
 			tempFiles.forEach((path) -> {
 				try {
 					FileSystemUtils.deleteRecursively(path);
@@ -208,8 +216,12 @@ public class ProjectGenerationInvoker<R extends ProjectRequest> {
 			InitializrMetadata metadata) {
 		context.setParent(this.parentApplicationContext);
 		context.registerBean(InitializrMetadata.class, () -> metadata);
-		context.registerBean(BuildItemResolver.class, () -> new MetadataBuildItemResolver(metadata,
-				context.getBean(ProjectDescription.class).getPlatformVersion()));
+		context.registerBean(BuildItemResolver.class, () -> {
+			ProjectDescription description = context.getBean(ProjectDescription.class);
+			Version platformVersion = description.getPlatformVersion();
+			Assert.state(platformVersion != null, "'platformVersion' must not be null");
+			return new MetadataBuildItemResolver(metadata, platformVersion);
+		});
 		context.registerBean(MetadataProjectDescriptionCustomizer.class,
 				() -> new MetadataProjectDescriptionCustomizer(metadata));
 	}

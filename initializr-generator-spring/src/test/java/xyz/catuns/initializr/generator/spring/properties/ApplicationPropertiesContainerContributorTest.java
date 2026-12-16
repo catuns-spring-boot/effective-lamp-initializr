@@ -14,7 +14,10 @@
 
 package xyz.catuns.initializr.generator.spring.properties;
 
-import io.spring.initializr.generator.spring.properties.ApplicationProperties;
+import io.spring.initializr.generator.buildsystem.maven.MavenBuildSystem;
+import io.spring.initializr.generator.language.java.JavaLanguage;
+import io.spring.initializr.generator.project.MutableProjectDescription;
+import io.spring.initializr.generator.spring.properties.ApplicationYamlPropertiesContributor;
 import io.spring.initializr.generator.spring.properties.ApplicationPropertiesContainer;
 import io.spring.initializr.generator.test.project.ProjectStructure;
 import org.assertj.core.api.Assertions;
@@ -31,12 +34,20 @@ import static xyz.catuns.initializr.generator.spring.properties.ProfileType.*;
 class ApplicationPropertiesContainerContributorTest {
 
 	@TempDir
+	@SuppressWarnings("NullAway.Init")
 	Path directory;
+
+	private void contribute(ApplicationPropertiesContainer container) throws IOException {
+		MutableProjectDescription description = new MutableProjectDescription();
+		description.setBuildSystem(new MavenBuildSystem());
+		description.setLanguage(new JavaLanguage());
+		new ApplicationYamlPropertiesContributor(container.getProperties(), description).contribute(this.directory);
+	}
 
 	@Test
 	@DisplayName("configuration with default settings")
 	void configurationWithDefaultSettings() throws IOException {
-		new ProfiledPropertiesContributor(new ApplicationPropertiesContainer()).contribute(directory);
+		contribute(new ApplicationPropertiesContainer());
 		Assertions.assertThat(new ProjectStructure(this.directory))
 			.textFile("src/main/resources/application.yaml")
 			.isEmpty();
@@ -46,21 +57,19 @@ class ApplicationPropertiesContainerContributorTest {
 	void shouldAddStringProperty() throws IOException {
 		ApplicationPropertiesContainer container = new ApplicationPropertiesContainer();
 		container.doWith(DEFAULT, p -> p.add("spring.application.name", "test"));
-		new ProfiledPropertiesContributor(container).contribute(this.directory);
+		contribute(container);
 		assertThat(new ProjectStructure(this.directory)).textFile("src/main/resources/application.yaml")
 			.lines()
 			.contains("spring:", "  application:", "    name: test");
 	}
 
 	@Test
-	@DisplayName("should add profile")
-	void shouldAddProfile() throws IOException {
+	@DisplayName("should not write an empty profile")
+	void shouldNotWriteEmptyProfile() throws IOException {
 		var container = new ApplicationPropertiesContainer();
 		container.resolve(DEV);
-		new ProfiledPropertiesContributor(container).contribute(directory);
-		Assertions.assertThat(new ProjectStructure(this.directory))
-			.textFile("src/main/resources/application-dev.yaml")
-			.isEmpty();
+		contribute(container);
+		assertThat(this.directory.resolve("src/main/resources/application-dev.yaml")).doesNotExist();
 	}
 
 	@Test
@@ -68,8 +77,7 @@ class ApplicationPropertiesContainerContributorTest {
 	void shouldAddProfileProperty() throws IOException {
 		ApplicationPropertiesContainer properties = new ApplicationPropertiesContainer();
 		properties.doWith(DEV, p -> p.add("spring.application.name", "test"));
-		ProfiledPropertiesContributor contributor = new ProfiledPropertiesContributor(properties);
-		contributor.contribute(this.directory);
+		contribute(properties);
 		assertThat(new ProjectStructure(this.directory)).textFile("src/main/resources/application-dev.yaml")
 			.lines()
 			.contains("spring:", "  application:", "    name: test");
@@ -81,8 +89,7 @@ class ApplicationPropertiesContainerContributorTest {
 	void shouldCreateTestProfile() throws IOException {
 		ApplicationPropertiesContainer properties = new ApplicationPropertiesContainer();
 		properties.doWith(TEST, p -> p.add("spring.application.name", "test"));
-		ProfiledPropertiesContributor contributor = new ProfiledPropertiesContributor(properties);
-		contributor.contribute(this.directory);
+		contribute(properties);
 		assertThat(new ProjectStructure(this.directory)).textFile("src/test/resources/application-test.yaml")
 			.lines()
 			.contains("spring:", "  application:", "    name: test");

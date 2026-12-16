@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.buildsystem.maven;
@@ -25,7 +14,6 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import io.spring.initializr.generator.buildsystem.BillOfMaterials;
@@ -47,6 +35,7 @@ import io.spring.initializr.generator.buildsystem.maven.MavenPlugin.Setting;
 import io.spring.initializr.generator.io.IndentingWriter;
 import io.spring.initializr.generator.version.VersionProperty;
 import io.spring.initializr.generator.version.VersionReference;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.ObjectUtils;
@@ -265,19 +254,20 @@ public class MavenBuildWriter {
 			}
 			writeDependencies(writer, dependencies, hasScope(DependencyScope.RUNTIME));
 			writeDependencies(writer, dependencies, hasScope(DependencyScope.COMPILE_ONLY));
-			writeDependencies(writer, dependencies, hasScope(DependencyScope.ANNOTATION_PROCESSOR));
-			writeDependencies(writer, dependencies, hasScope(DependencyScope.PROVIDED_RUNTIME));
 			writeDependencies(writer, dependencies,
-					hasScope(DependencyScope.TEST_COMPILE, DependencyScope.TEST_RUNTIME));
+					hasScope(DependencyScope.ANNOTATION_PROCESSOR, DependencyScope.TEST_ANNOTATION_PROCESSOR));
+			writeDependencies(writer, dependencies, hasScope(DependencyScope.PROVIDED_RUNTIME));
+			writeDependencies(writer, dependencies, hasScope(DependencyScope.TEST_COMPILE,
+					DependencyScope.TEST_COMPILE_ONLY, DependencyScope.TEST_RUNTIME));
 		});
 	}
 
-	private Predicate<DependencyScope> hasScope(DependencyScope... validScopes) {
-		return (scope) -> Arrays.asList(validScopes).contains(scope);
+	private Predicate<@Nullable DependencyScope> hasScope(DependencyScope... validScopes) {
+		return (scope) -> scope != null && Arrays.asList(validScopes).contains(scope);
 	}
 
 	private Collection<Dependency> writeDependencies(IndentingWriter writer, DependencyContainer dependencies,
-			Predicate<DependencyScope> filter) {
+			Predicate<@Nullable DependencyScope> filter) {
 		Collection<Dependency> candidates = dependencies.items()
 			.filter((dep) -> filter.test(dep.getScope()))
 			.sorted(getDependencyComparator())
@@ -308,15 +298,15 @@ public class MavenBuildWriter {
 		});
 	}
 
-	private String scopeForType(DependencyScope type) {
+	private @Nullable String scopeForType(@Nullable DependencyScope type) {
 		if (type == null) {
 			return null;
 		}
 		return switch (type) {
-			case ANNOTATION_PROCESSOR, COMPILE, COMPILE_ONLY -> null;
+			case ANNOTATION_PROCESSOR, TEST_ANNOTATION_PROCESSOR, COMPILE, COMPILE_ONLY -> null;
 			case PROVIDED_RUNTIME -> "provided";
 			case RUNTIME -> "runtime";
-			case TEST_COMPILE, TEST_RUNTIME -> "test";
+			case TEST_COMPILE, TEST_COMPILE_ONLY, TEST_RUNTIME -> "test";
 		};
 	}
 
@@ -325,6 +315,7 @@ public class MavenBuildWriter {
 			return true;
 		}
 		return (dependency.getScope() == DependencyScope.ANNOTATION_PROCESSOR
+				|| dependency.getScope() == DependencyScope.TEST_ANNOTATION_PROCESSOR
 				|| dependency.getScope() == DependencyScope.COMPILE_ONLY);
 	}
 
@@ -333,8 +324,7 @@ public class MavenBuildWriter {
 			return;
 		}
 		writeElement(writer, "dependencyManagement", () -> writeCollectionElement(writer, "dependencies",
-				boms.items().sorted(Comparator.comparing(BillOfMaterials::getOrder)).collect(Collectors.toList()),
-				this::writeBom));
+				boms.items().sorted(Comparator.comparing(BillOfMaterials::getOrder)).toList(), this::writeBom));
 	}
 
 	private void writeBom(IndentingWriter writer, BillOfMaterials bom) {
@@ -347,12 +337,15 @@ public class MavenBuildWriter {
 		});
 	}
 
-	private String determineVersion(VersionReference versionReference) {
+	private @Nullable String determineVersion(@Nullable VersionReference versionReference) {
 		if (versionReference == null) {
 			return null;
 		}
-		return (versionReference.isProperty()) ? "${" + versionReference.getProperty().toStandardFormat() + "}"
-				: versionReference.getValue();
+		VersionProperty property = versionReference.getProperty();
+		if (property != null) {
+			return "${" + property.toStandardFormat() + "}";
+		}
+		return versionReference.getValue();
 	}
 
 	private void writeBuild(IndentingWriter writer, MavenBuild build) {
@@ -435,7 +428,7 @@ public class MavenBuildWriter {
 		});
 	}
 
-	private void writePluginConfiguration(IndentingWriter writer, Configuration configuration) {
+	private void writePluginConfiguration(IndentingWriter writer, @Nullable Configuration configuration) {
 		if (configuration == null || configuration.getSettings().isEmpty()) {
 			return;
 		}
@@ -447,8 +440,8 @@ public class MavenBuildWriter {
 		if (setting.getValue() instanceof String) {
 			writeSingleElement(writer, setting.getName(), setting.getValue());
 		}
-		else if (setting.getValue() instanceof List) {
-			writeCollectionElement(writer, setting.getName(), (List<Setting>) setting.getValue(), this::writeSetting);
+		else if (setting.getValue() instanceof List<?> list) {
+			writeCollectionElement(writer, setting.getName(), (List<Setting>) list, this::writeSetting);
 		}
 	}
 
@@ -626,28 +619,28 @@ public class MavenBuildWriter {
 		});
 	}
 
-	private void writeSingleElement(IndentingWriter writer, String name, Object value) {
+	private void writeSingleElement(IndentingWriter writer, String name, @Nullable Object value) {
 		if (value != null) {
-			CharSequence text = (value instanceof CharSequence) ? (CharSequence) value : value.toString();
+			CharSequence text = (value instanceof CharSequence cs) ? cs : value.toString();
 			if (!StringUtils.hasLength(text)) {
-				writer.println(String.format("<%s/>", name));
+				writer.println("<%s/>".formatted(name));
 			}
 			else {
-				writer.print(String.format("<%s>", name));
+				writer.print("<%s>".formatted(name));
 				writer.print(encodeText(text));
-				writer.println(String.format("</%s>", name));
+				writer.println("</%s>".formatted(name));
 			}
 		}
 	}
 
 	private void writeProcessingInstruction(IndentingWriter writer, String content) {
-		writer.println(String.format("<?%s?>", content));
+		writer.println("<?%s?>".formatted(content));
 	}
 
 	private void writeElement(IndentingWriter writer, String name, Runnable withContent) {
-		writer.println(String.format("<%s>", name));
+		writer.println("<%s>".formatted(name));
 		writer.indented(withContent);
-		writer.println(String.format("</%s>", name));
+		writer.println("</%s>".formatted(name));
 	}
 
 	private <T> void writeCollectionElement(IndentingWriter writer, String name, Stream<T> items,
@@ -669,7 +662,7 @@ public class MavenBuildWriter {
 		}
 	}
 
-	private <T> void ifNotNull(T value, Consumer<T> elementWriter) {
+	private <T> void ifNotNull(@Nullable T value, Consumer<T> elementWriter) {
 		if (value != null) {
 			elementWriter.accept(value);
 		}

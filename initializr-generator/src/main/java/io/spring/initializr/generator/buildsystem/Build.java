@@ -1,20 +1,11 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.buildsystem;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * Build configuration for a project.
@@ -34,7 +25,7 @@ public abstract class Build {
 
 	private final MavenRepositoryContainer pluginRepositories;
 
-	protected Build(BuildItemResolver buildItemResolver) {
+	protected Build(@Nullable BuildItemResolver buildItemResolver) {
 		BuildItemResolver resolver = determineBuildItemResolver(buildItemResolver);
 		this.properties = new PropertyContainer();
 		this.dependencies = new DependencyContainer(resolver::resolveDependency);
@@ -43,7 +34,12 @@ public abstract class Build {
 		this.pluginRepositories = new MavenRepositoryContainer(resolver::resolveRepository);
 	}
 
-	protected static BuildItemResolver determineBuildItemResolver(BuildItemResolver buildItemResolver) {
+	/**
+	 * Determine the {@link BuildItemResolver} to use.
+	 * @param buildItemResolver the build item resolver, or {@code null}
+	 * @return the given resolver, or a default resolver if none was given
+	 */
+	protected static BuildItemResolver determineBuildItemResolver(@Nullable BuildItemResolver buildItemResolver) {
 		if (buildItemResolver != null) {
 			return buildItemResolver;
 		}

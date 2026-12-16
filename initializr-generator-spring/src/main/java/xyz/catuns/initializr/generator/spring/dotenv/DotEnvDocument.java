@@ -35,7 +35,8 @@ public class DotEnvDocument implements Document {
 	}
 
 	public DotEnvDocument(DotEnvDocumentProperties.DotEnvProperty dotEnvProperty) {
-		this.name = dotEnvProperty.getName();
+		String name = dotEnvProperty.getName();
+		this.name = (name != null) ? name : DEFAULT_ENV_NAME;
 		this.gitIgnore = dotEnvProperty.isGitignore();
 	}
 

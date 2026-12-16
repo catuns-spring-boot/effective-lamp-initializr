@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.project;
@@ -22,24 +11,28 @@ import java.nio.file.Path;
 import java.util.List;
 
 import io.spring.initializr.generator.project.contributor.ProjectContributor;
+import org.jspecify.annotations.Nullable;
+
+import org.springframework.util.FileSystemUtils;
 
 /**
  * A default {@link ProjectAssetGenerator} implementation that generates a directory
  * structure with all available {@link ProjectContributor project contributors}. Uses a
  * {@link ProjectDirectoryFactory} to determine the root directory to use based on a
- * {@link ProjectDescription}.
+ * {@link ProjectDescription}. If generation fails, the root directory is deleted.
  *
  * @author Stephane Nicoll
+ * @author Moritz Halbritter
  */
 public class DefaultProjectAssetGenerator implements ProjectAssetGenerator<Path> {
 
-	private final ProjectDirectoryFactory projectDirectoryFactory;
+	private final @Nullable ProjectDirectoryFactory projectDirectoryFactory;
 
 	/**
 	 * Create a new instance with the {@link ProjectDirectoryFactory} to use.
 	 * @param projectDirectoryFactory the project directory factory to use
 	 */
-	public DefaultProjectAssetGenerator(ProjectDirectoryFactory projectDirectoryFactory) {
+	public DefaultProjectAssetGenerator(@Nullable ProjectDirectoryFactory projectDirectoryFactory) {
 		this.projectDirectoryFactory = projectDirectoryFactory;
 	}
 
@@ -55,6 +48,18 @@ public class DefaultProjectAssetGenerator implements ProjectAssetGenerator<Path>
 	public Path generate(ProjectGenerationContext context) throws IOException {
 		ProjectDescription description = context.getBean(ProjectDescription.class);
 		Path projectRoot = resolveProjectDirectoryFactory(context).createProjectDirectory(description);
+		try {
+			contribute(context, projectRoot, description);
+			return projectRoot;
+		}
+		catch (IOException | RuntimeException ex) {
+			deleteQuietly(projectRoot, ex);
+			throw ex;
+		}
+	}
+
+	private void contribute(ProjectGenerationContext context, Path projectRoot, ProjectDescription description)
+			throws IOException {
 		Path projectDirectory = initializerProjectDirectory(projectRoot, description);
 		List<ProjectContributor> contributors = context.getBeanProvider(ProjectContributor.class)
 			.orderedStream()
@@ -62,7 +67,15 @@ public class DefaultProjectAssetGenerator implements ProjectAssetGenerator<Path>
 		for (ProjectContributor contributor : contributors) {
 			contributor.contribute(projectDirectory);
 		}
-		return projectRoot;
+	}
+
+	private void deleteQuietly(Path projectRoot, Exception cause) {
+		try {
+			FileSystemUtils.deleteRecursively(projectRoot);
+		}
+		catch (IOException ex) {
+			cause.addSuppressed(ex);
+		}
 	}
 
 	private ProjectDirectoryFactory resolveProjectDirectoryFactory(ProjectGenerationContext context) {
@@ -77,10 +90,17 @@ public class DefaultProjectAssetGenerator implements ProjectAssetGenerator<Path>
 	}
 
 	private Path resolveProjectDirectory(Path rootDir, ProjectDescription description) {
-		if (description.getBaseDirectory() != null) {
-			return rootDir.resolve(description.getBaseDirectory());
+		String baseDirectory = description.getBaseDirectory();
+		if (baseDirectory == null) {
+			return rootDir;
 		}
-		return rootDir;
+		Path resolved = rootDir.resolve(baseDirectory).normalize();
+		if (!resolved.startsWith(rootDir.normalize())) {
+			throw new ProjectGenerationException(
+					"Invalid baseDirectory '%s': must be contained within the project root directory"
+						.formatted(baseDirectory));
+		}
+		return resolved;
 	}
 
 }

@@ -1,33 +1,20 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.metadata;
 
 import java.io.InputStream;
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 import org.springframework.core.io.Resource;
-import org.springframework.util.StreamUtils;
 import org.springframework.util.StringUtils;
 
 /**
@@ -127,11 +114,14 @@ public class InitializrMetadataBuilder {
 	 * @param metadata the initializr metadata
 	 */
 	protected void applyDefaults(InitializrMetadata metadata) {
-		if (!StringUtils.hasText(metadata.getName().getContent())) {
+		if (metadata.getName().getContent() == null) {
 			metadata.getName().setContent("demo");
 		}
-		if (!StringUtils.hasText(metadata.getDescription().getContent())) {
+		if (metadata.getDescription().getContent() == null) {
 			metadata.getDescription().setContent("Demo project for Spring Boot");
+		}
+		if (!StringUtils.hasText(metadata.getArtifactId().getContent())) {
+			metadata.getArtifactId().setContent("demo");
 		}
 		if (!StringUtils.hasText(metadata.getGroupId().getContent())) {
 			metadata.getGroupId().setContent("com.example");
@@ -191,9 +181,12 @@ public class InitializrMetadataBuilder {
 
 		private static final Log logger = LogFactory.getLog(ResourceInitializrMetadataCustomizer.class);
 
-		private static final Charset UTF_8 = StandardCharsets.UTF_8;
-
 		private final Resource resource;
+
+		private final JsonMapper jsonMapper = JsonMapper.builder()
+			.enable(MapperFeature.ALLOW_FINAL_FIELDS_AS_MUTATORS)
+			.enable(MapperFeature.USE_GETTERS_AS_SETTERS)
+			.build();
 
 		ResourceInitializrMetadataCustomizer(Resource resource) {
 			this.resource = resource;
@@ -203,9 +196,7 @@ public class InitializrMetadataBuilder {
 		public void customize(InitializrMetadata metadata) {
 			logger.info("Loading initializr metadata from " + this.resource);
 			try (InputStream in = this.resource.getInputStream()) {
-				String content = StreamUtils.copyToString(in, UTF_8);
-				ObjectMapper objectMapper = new ObjectMapper();
-				InitializrMetadata anotherMetadata = objectMapper.readValue(content, InitializrMetadata.class);
+				InitializrMetadata anotherMetadata = this.jsonMapper.readValue(in, InitializrMetadata.class);
 				metadata.merge(anotherMetadata);
 			}
 			catch (Exception ex) {

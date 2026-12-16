@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.buildsystem.gradle;
@@ -28,6 +17,7 @@ import io.spring.initializr.generator.buildsystem.MavenRepository;
 import io.spring.initializr.generator.io.IndentingWriter;
 import io.spring.initializr.generator.version.VersionProperty;
 import io.spring.initializr.generator.version.VersionReference;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A {@link GradleBuild} writer for {@code build.gradle.kts}.
@@ -60,12 +50,12 @@ public class KotlinDslGradleBuildWriter extends GradleBuildWriter {
 			result = "id(\"" + plugin.getId() + "\")";
 		}
 		if (plugin.getVersion() != null) {
-			result += " version \"" + plugin.getVersion() + "\"";
+			result += " version \"" + GradleDslEscaper.kotlin(plugin.getVersion()) + "\"";
 		}
 		return result;
 	}
 
-	private String shortPluginNotation(String pluginId) {
+	private @Nullable String shortPluginNotation(String pluginId) {
 		if (pluginId.equals("java") || pluginId.equals("war") || pluginId.equals("groovy")) {
 			return pluginId;
 		}
@@ -101,13 +91,19 @@ public class KotlinDslGradleBuildWriter extends GradleBuildWriter {
 			return;
 		}
 		writer.println("configurations {");
-		List<String> customConfigurations = configurations.names().collect(Collectors.toList());
+		List<String> customConfigurations = configurations.names().toList();
 		writer.indented(() -> configurations.customizations()
 			.forEach((configuration) -> writeConfiguration(writer, configuration, customConfigurations)));
 		writer.println("}");
 		writer.println("");
 	}
 
+	/**
+	 * Write the given configuration customization.
+	 * @param writer the writer
+	 * @param configuration the configuration
+	 * @param customConfigurations the names of the custom configurations
+	 */
 	protected void writeConfiguration(IndentingWriter writer, GradleConfiguration configuration,
 			List<String> customConfigurations) {
 		if (configuration.getExtendsFrom().isEmpty()) {
@@ -115,11 +111,10 @@ public class KotlinDslGradleBuildWriter extends GradleBuildWriter {
 		}
 		else {
 			writer.println(configuration.getName() + " {");
-			writer.indented(() -> writer.println(String.format("extendsFrom(%s)",
-					configuration.getExtendsFrom()
-						.stream()
-						.map((name) -> configurationReference(name, customConfigurations))
-						.collect(Collectors.joining(", ")))));
+			writer.indented(() -> writer.println("extendsFrom(%s)".formatted(configuration.getExtendsFrom()
+				.stream()
+				.map((name) -> configurationReference(name, customConfigurations))
+				.collect(Collectors.joining(", ")))));
 			writer.println("}");
 		}
 	}
@@ -154,7 +149,7 @@ public class KotlinDslGradleBuildWriter extends GradleBuildWriter {
 	}
 
 	private String getFormattedExtraProperty(String key, String value) {
-		return String.format("extra[\"%s\"] = %s", key, value);
+		return "extra[\"%s\"] = %s".formatted(key, value);
 	}
 
 	@Override
@@ -163,10 +158,10 @@ public class KotlinDslGradleBuildWriter extends GradleBuildWriter {
 				+ "\")";
 	}
 
-	private String determineVersion(VersionReference versionReference) {
+	private @Nullable String determineVersion(@Nullable VersionReference versionReference) {
 		if (versionReference != null) {
-			if (versionReference.isProperty()) {
-				VersionProperty property = versionReference.getProperty();
+			VersionProperty property = versionReference.getProperty();
+			if (property != null) {
 				return "${property(\""
 						+ (property.isInternal() ? property.toCamelCaseFormat() : property.toStandardFormat()) + "\")}";
 			}
@@ -197,9 +192,9 @@ public class KotlinDslGradleBuildWriter extends GradleBuildWriter {
 	}
 
 	@Override
-	protected void writeProperty(IndentingWriter writer, String name, String value) {
+	protected void writeProperty(IndentingWriter writer, String name, @Nullable String value) {
 		if (value != null) {
-			writer.println(String.format("%s = \"%s\"", name, value));
+			writer.println("%s = \"%s\"".formatted(name, GradleDslEscaper.kotlin(value)));
 		}
 	}
 

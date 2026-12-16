@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.actuate.stat;
@@ -20,7 +9,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.UUID;
 
 import io.spring.initializr.actuate.stat.StatsProperties.Elastic;
@@ -37,17 +25,19 @@ import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 import org.skyscreamer.jsonassert.comparator.CustomComparator;
 
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.retry.RetryPolicy;
+import org.springframework.core.retry.RetryTemplate;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.http.client.MockClientHttpRequest;
-import org.springframework.retry.policy.SimpleRetryPolicy;
-import org.springframework.retry.support.RetryTemplate;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.RequestMatcher;
 import org.springframework.util.StreamUtils;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
@@ -83,9 +73,10 @@ class ProjectGenerationStatPublisherTests {
 	private void configureService(StatsProperties properties) {
 		ProjectRequestDocumentFactory documentFactory = new ProjectRequestDocumentFactory();
 		this.retryTemplate = new RetryTemplate();
-		this.statPublisher = new ProjectGenerationStatPublisher(documentFactory, properties, new RestTemplateBuilder(),
+		RestClient.Builder restClientBuilder = RestClient.builder();
+		this.mockServer = MockRestServiceServer.bindTo(restClientBuilder).build();
+		this.statPublisher = new ProjectGenerationStatPublisher(documentFactory, properties, restClientBuilder,
 				this.retryTemplate);
-		this.mockServer = MockRestServiceServer.createServer(this.statPublisher.getRestTemplate());
 	}
 
 	@Test
@@ -125,7 +116,23 @@ class ProjectGenerationStatPublisherTests {
 		properties.getElastic().setUri("https://example.com/test/");
 		configureService(properties);
 		testAuthorization("https://example.com/test/initializr/_doc/",
-				(request) -> assertThat(request.getHeaders().containsKey("Authorization")).isFalse());
+				(request) -> assertThat(request.getHeaders().containsHeader("Authorization")).isFalse());
+	}
+
+	@Test
+	@SuppressWarnings("removal")
+	void publishDocumentWithRestTemplateBuilder() {
+		RestTemplate restTemplate = new RestTemplate();
+		this.mockServer = MockRestServiceServer.createServer(restTemplate);
+		RestTemplateBuilder restTemplateBuilder = new RestTemplateBuilder()
+			.requestFactory(restTemplate::getRequestFactory);
+		StatsProperties properties = createProperties();
+		properties.getElastic().setUsername("foo");
+		properties.getElastic().setPassword("bar");
+		this.statPublisher = new ProjectGenerationStatPublisher(new ProjectRequestDocumentFactory(), properties,
+				restTemplateBuilder, this.retryTemplate);
+		testAuthorization("https://example.com/elastic/initializr/_doc/",
+				header("Authorization", "Basic Zm9vOmJhcg=="));
 	}
 
 	private void testAuthorization(String expectedUri, RequestMatcher authorizationMatcher) {
@@ -291,7 +298,7 @@ class ProjectGenerationStatPublisherTests {
 	void fatalErrorOnlyLogs() {
 		ProjectRequest request = createProjectRequest();
 		ProjectGeneratedEvent event = new ProjectGeneratedEvent(request, this.metadata);
-		this.retryTemplate.setRetryPolicy(new SimpleRetryPolicy(2, Collections.singletonMap(Exception.class, true)));
+		this.retryTemplate.setRetryPolicy(RetryPolicy.builder().maxRetries(1).build());
 
 		this.mockServer.expect(requestTo("https://example.com/elastic/initializr/_doc/"))
 			.andExpect(method(HttpMethod.POST))

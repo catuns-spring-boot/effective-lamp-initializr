@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.project;
@@ -23,6 +12,7 @@ import io.spring.initializr.metadata.InitializrMetadata;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 /**
  * Tests for {@link MetadataProjectDescriptionCustomizer}.
@@ -34,6 +24,29 @@ class MetadataProjectDescriptionCustomizerTests {
 	private final InitializrMetadata metadata = InitializrMetadataTestBuilder.withDefaults().build();
 
 	@Test
+	void customizeShouldPassThroughValidExplicitApplicationName() {
+		MutableProjectDescription description = new MutableProjectDescription();
+		description.setApplicationName("MyApp");
+		assertThat(customize(description).getApplicationName()).isEqualTo("MyApp");
+	}
+
+	@Test
+	void customizeShouldRejectExplicitApplicationNameWithInvalidChars() {
+		MutableProjectDescription description = new MutableProjectDescription();
+		description.setApplicationName("My App!");
+		assertThatExceptionOfType(InvalidProjectRequestException.class).isThrownBy(() -> customize(description))
+			.withMessageContaining("Invalid applicationName 'My App!'");
+	}
+
+	@Test
+	void customizeShouldRejectExplicitApplicationNameWithPathSeparator() {
+		MutableProjectDescription description = new MutableProjectDescription();
+		description.setApplicationName("com/example/something");
+		assertThatExceptionOfType(InvalidProjectRequestException.class).isThrownBy(() -> customize(description))
+			.withMessageContaining("Invalid applicationName");
+	}
+
+	@Test
 	void customizeShouldUseDefaultApplicationNameFromMetadata() {
 		assertThat(customize(new MutableProjectDescription()).getApplicationName()).isEqualTo("Application");
 	}
@@ -42,6 +55,21 @@ class MetadataProjectDescriptionCustomizerTests {
 	void customizeShouldSetApplicationNameUsingNameWhenAbsent() {
 		MutableProjectDescription description = new MutableProjectDescription();
 		description.setName("MyTest");
+		assertThat(customize(description).getApplicationName()).isEqualTo("MyTestApplication");
+	}
+
+	@Test
+	void customizeShouldSetApplicationNameUsingArtifactIdWhenNameIsAbsent() {
+		MutableProjectDescription description = new MutableProjectDescription();
+		description.setArtifactId("my-service");
+		assertThat(customize(description).getApplicationName()).isEqualTo("MyServiceApplication");
+	}
+
+	@Test
+	void customizeShouldPreferNameOverArtifactIdForApplicationName() {
+		MutableProjectDescription description = new MutableProjectDescription();
+		description.setName("MyTest");
+		description.setArtifactId("my-service");
 		assertThat(customize(description).getApplicationName()).isEqualTo("MyTestApplication");
 	}
 
@@ -65,17 +93,29 @@ class MetadataProjectDescriptionCustomizerTests {
 	}
 
 	@Test
-	void customizeShouldUseDefaultFromMetadataOnEmptyName() {
+	void customizeShouldUseDefaultFromMetadataOnNullName() {
 		MutableProjectDescription description = new MutableProjectDescription();
-		description.setName("    ");
 		assertThat(customize(description).getName()).isEqualTo("demo");
 	}
 
 	@Test
-	void customizeShouldUseDefaultFromMetadataOnEmptyDescription() {
+	void customizeShouldNotOverrideEmptyName() {
+		MutableProjectDescription description = new MutableProjectDescription();
+		description.setName("    ");
+		assertThat(customize(description).getName()).isEqualTo("    ");
+	}
+
+	@Test
+	void customizeShouldUseDefaultFromMetadataOnNullDescription() {
+		MutableProjectDescription description = new MutableProjectDescription();
+		assertThat(customize(description).getDescription()).isEqualTo("Demo project for Spring Boot");
+	}
+
+	@Test
+	void customizeShouldNotOverrideEmptyDescription() {
 		MutableProjectDescription description = new MutableProjectDescription();
 		description.setDescription("    ");
-		assertThat(customize(description).getDescription()).isEqualTo("Demo project for Spring Boot");
+		assertThat(customize(description).getDescription()).isEqualTo("    ");
 	}
 
 	@Test

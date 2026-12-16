@@ -1,35 +1,24 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.support;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import io.spring.initializr.generator.version.Version;
 import io.spring.initializr.generator.version.Version.Qualifier;
 import io.spring.initializr.generator.version.VersionParser;
 import io.spring.initializr.metadata.DefaultMetadataElement;
+import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
 
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 /**
  * Reads metadata from the main spring.io website. This is a stateful service: create a
@@ -45,13 +34,12 @@ class SpringBootMetadataReader {
 
 	/**
 	 * Parse the content of the metadata at the specified url.
-	 * @param objectMapper the object mapper
-	 * @param restTemplate the rest template
+	 * @param jsonMapper the object mapper
+	 * @param restClient the rest client
 	 * @param url the metadata URL
-	 * @throws IOException on load error
 	 */
-	SpringBootMetadataReader(ObjectMapper objectMapper, RestTemplate restTemplate, String url) throws IOException {
-		this.content = objectMapper.readTree(restTemplate.getForObject(url, String.class));
+	SpringBootMetadataReader(JsonMapper jsonMapper, RestClient restClient, String url) {
+		this.content = jsonMapper.readTree(restClient.get().uri(url).retrieve().body(String.class));
 	}
 
 	/**
@@ -71,8 +59,8 @@ class SpringBootMetadataReader {
 		return list;
 	}
 
-	private DefaultMetadataElement parseVersionMetadata(JsonNode node) {
-		String versionId = node.get("version").textValue();
+	private @Nullable DefaultMetadataElement parseVersionMetadata(JsonNode node) {
+		String versionId = node.get("version").asString();
 		Version version = VersionParser.DEFAULT.safeParse(versionId);
 		if (version == null) {
 			return null;
@@ -118,8 +106,13 @@ class SpringBootMetadataReader {
 
 		@Override
 		public int compare(DefaultMetadataElement o1, DefaultMetadataElement o2) {
-			Version o1Version = versionParser.parse(o1.getId());
-			Version o2Version = versionParser.parse(o2.getId());
+			String o1Id = o1.getId();
+			String o2Id = o2.getId();
+			if (o1Id == null || o2Id == null) {
+				return 0;
+			}
+			Version o1Version = versionParser.parse(o1Id);
+			Version o2Version = versionParser.parse(o2Id);
 			return o1Version.compareTo(o2Version);
 		}
 

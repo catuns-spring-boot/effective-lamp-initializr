@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.spring;
@@ -19,6 +8,7 @@ package io.spring.initializr.generator.spring;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 
 import io.spring.initializr.generator.buildsystem.BuildSystem;
 import io.spring.initializr.generator.buildsystem.gradle.GradleBuildSystem;
@@ -34,12 +24,14 @@ import io.spring.initializr.generator.test.project.ProjectGeneratorTester;
 import io.spring.initializr.generator.test.project.ProjectStructure;
 import io.spring.initializr.generator.version.Version;
 import io.spring.initializr.metadata.InitializrMetadata;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import org.springframework.boot.SpringBootVersion;
+import org.springframework.util.FileSystemUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -118,11 +110,19 @@ class ProjectGeneratorIntegrationTests {
 		ProjectStructure project = this.projectTester.generate(description);
 		Path projectDirectory = project.getProjectDirectory();
 		runBuild(gradleHome, projectDirectory, description);
+		// Delete temp dir manually as Gradle lingers around for some time and Windows
+		// then can't delete the folder, leading to a test failure
+		Awaitility.await().atMost(Duration.ofMinutes(5)).ignoreExceptions().until(() -> {
+			FileSystemUtils.deleteRecursively(gradleHome);
+			return true;
+		});
 	}
 
 	private void runBuild(Path mavenHome, Path projectDirectory, MutableProjectDescription description)
 			throws InterruptedException, IOException {
-		ProcessBuilder processBuilder = createProcessBuilder(projectDirectory, description.getBuildSystem(), mavenHome);
+		BuildSystem buildSystem = description.getBuildSystem();
+		assertThat(buildSystem).isNotNull();
+		ProcessBuilder processBuilder = createProcessBuilder(projectDirectory, buildSystem, mavenHome);
 		Path output = projectDirectory.resolve("output.log");
 		processBuilder.redirectError(output.toFile());
 		processBuilder.redirectOutput(output.toFile());
@@ -147,7 +147,7 @@ class ProjectGeneratorIntegrationTests {
 		if (buildSystem.id().equals(GradleBuildSystem.ID)) {
 			String command = (isWindows()) ? "gradlew.bat" : "gradlew";
 			ProcessBuilder processBuilder = new ProcessBuilder(directory.resolve(command).toAbsolutePath().toString(),
-					"--no-daemon", "build");
+					"--no-daemon", "--info", "--console=plain", "build");
 			if (javaHome != null) {
 				processBuilder.environment().put("JAVA_HOME", javaHome);
 			}

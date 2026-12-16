@@ -1,25 +1,23 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.configuration.format;
 
 import java.util.Objects;
 
+import org.jspecify.annotations.Nullable;
+
 import org.springframework.core.io.support.SpringFactoriesLoader;
 
+/**
+ * The format of an application's configuration files, for example {@code properties} or
+ * {@code yaml}.
+ *
+ * @author Sijun Yang
+ * @author Moritz Halbritter
+ */
 public interface ConfigurationFileFormat {
 
 	/**
@@ -29,13 +27,20 @@ public interface ConfigurationFileFormat {
 	String id();
 
 	/**
+	 * Return the extension of the configuration files of this format, including the
+	 * leading dot, for example {@code .yaml}.
+	 * @return the file extension
+	 */
+	String fileExtension();
+
+	/**
 	 * Creates the configuration file format for the given id.
 	 * @param id the id
 	 * @return the configuration file format
 	 * @throws IllegalStateException if the configuration file format with the given id
 	 * can't be found
 	 */
-	static ConfigurationFileFormat forId(String id) {
+	static ConfigurationFileFormat forId(@Nullable String id) {
 		return SpringFactoriesLoader
 			.loadFactories(ConfigurationFileFormatFactory.class, ConfigurationFileFormat.class.getClassLoader())
 			.stream()

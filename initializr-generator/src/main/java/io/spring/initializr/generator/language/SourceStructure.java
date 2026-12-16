@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.language;
@@ -92,6 +81,7 @@ public class SourceStructure {
 	 */
 	public Path createSourceFile(String packageName, String fileName) throws IOException {
 		Path sourceFile = resolveSourceFile(packageName, fileName);
+		checkInsideRootDirectory(sourceFile);
 		createFile(sourceFile);
 		return sourceFile;
 	}
@@ -118,12 +108,24 @@ public class SourceStructure {
 	 */
 	public Path createResourceFile(String packageName, String file) throws IOException {
 		Path resourceFile = resolveResourceFile(packageName, file);
+		checkInsideRootDirectory(resourceFile);
 		createFile(resourceFile);
 		return resourceFile;
 	}
 
+	private void checkInsideRootDirectory(Path file) {
+		Path normalizedFile = file.normalize();
+		if (!normalizedFile.startsWith(this.rootDirectory.normalize())) {
+			throw new IllegalArgumentException(
+					"File '%s' must be inside the project root directory".formatted(normalizedFile));
+		}
+	}
+
 	private void createFile(Path file) throws IOException {
-		Files.createDirectories(file.getParent());
+		Path parent = file.getParent();
+		if (parent != null) {
+			Files.createDirectories(parent);
+		}
 		Files.createFile(file);
 	}
 

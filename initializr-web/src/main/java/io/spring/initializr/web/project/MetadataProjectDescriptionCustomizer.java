@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.project;
@@ -21,8 +10,11 @@ import java.util.function.Supplier;
 import io.spring.initializr.generator.project.MutableProjectDescription;
 import io.spring.initializr.generator.project.ProjectDescriptionCustomizer;
 import io.spring.initializr.generator.version.Version;
+import io.spring.initializr.metadata.DefaultMetadataElement;
 import io.spring.initializr.metadata.InitializrMetadata;
+import org.jspecify.annotations.Nullable;
 
+import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 
 /**
@@ -43,36 +35,55 @@ public class MetadataProjectDescriptionCustomizer implements ProjectDescriptionC
 
 	@Override
 	public void customize(MutableProjectDescription description) {
-		if (!StringUtils.hasText(description.getApplicationName())) {
-			description
-				.setApplicationName(this.metadata.getConfiguration().generateApplicationName(description.getName()));
+		if (StringUtils.hasText(description.getApplicationName())) {
+			if (!this.metadata.getConfiguration().isValidApplicationName(description.getApplicationName())) {
+				throw new InvalidProjectRequestException(
+						"Invalid applicationName '%s'".formatted(description.getApplicationName()));
+			}
 		}
-		String targetArtifactId = determineValue(description.getArtifactId(),
-				() -> this.metadata.getArtifactId().getContent());
+		else {
+			String name = StringUtils.hasText(description.getName()) ? description.getName()
+					: description.getArtifactId();
+			description.setApplicationName(this.metadata.getConfiguration().generateApplicationName(name));
+		}
+		String defaultArtifactId = this.metadata.getArtifactId().getContent();
+		Assert.state(defaultArtifactId != null, "'defaultArtifactId' must not be null");
+		String targetArtifactId = determineValue(description.getArtifactId(), () -> defaultArtifactId);
 		description.setArtifactId(cleanMavenCoordinate(targetArtifactId, "-"));
 		if (targetArtifactId.equals(description.getBaseDirectory())) {
 			description.setBaseDirectory(cleanMavenCoordinate(targetArtifactId, "-"));
 		}
-		if (!StringUtils.hasText(description.getDescription())) {
+		if (description.getDescription() == null) {
 			description.setDescription(this.metadata.getDescription().getContent());
 		}
-		String targetGroupId = determineValue(description.getGroupId(), () -> this.metadata.getGroupId().getContent());
+		String defaultGroupId = this.metadata.getGroupId().getContent();
+		Assert.state(defaultGroupId != null, "'defaultGroupId' must not be null");
+		String targetGroupId = determineValue(description.getGroupId(), () -> defaultGroupId);
 		description.setGroupId(cleanMavenCoordinate(targetGroupId, "."));
-		if (!StringUtils.hasText(description.getName())) {
+		if (description.getName() == null) {
 			description.setName(this.metadata.getName().getContent());
 		}
 		else if (targetArtifactId.equals(description.getName())) {
 			description.setName(cleanMavenCoordinate(targetArtifactId, "-"));
 		}
+		String defaultPackageName = this.metadata.getPackageName().getContent();
+		Assert.state(defaultPackageName != null, "'defaultPackageName' must not be null");
 		description.setPackageName(this.metadata.getConfiguration()
-			.cleanPackageName(description.getPackageName(), description.getLanguage(),
-					this.metadata.getPackageName().getContent()));
+			.cleanPackageName(description.getPackageName(), description.getLanguage(), defaultPackageName));
 		if (description.getPlatformVersion() == null) {
-			description.setPlatformVersion(Version.parse(this.metadata.getBootVersions().getDefault().getId()));
+			description.setPlatformVersion(getBootVersion());
 		}
 		if (!StringUtils.hasText(description.getVersion())) {
 			description.setVersion(this.metadata.getVersion().getContent());
 		}
+	}
+
+	private Version getBootVersion() {
+		DefaultMetadataElement element = this.metadata.getBootVersions().getDefault();
+		Assert.state(element != null, "'element' must not be null");
+		String id = element.getId();
+		Assert.state(id != null, "'id' must not be null");
+		return Version.parse(id);
 	}
 
 	private String cleanMavenCoordinate(String coordinate, String delimiter) {
@@ -103,7 +114,7 @@ public class MetadataProjectDescriptionCustomizer implements ProjectDescriptionC
 		return true;
 	}
 
-	private String determineValue(String candidate, Supplier<String> fallback) {
+	private String determineValue(@Nullable String candidate, Supplier<String> fallback) {
 		return (StringUtils.hasText(candidate)) ? candidate : fallback.get();
 	}
 

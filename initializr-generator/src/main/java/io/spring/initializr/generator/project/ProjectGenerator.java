@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.project;
@@ -20,6 +9,8 @@ import java.io.IOException;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.beans.factory.support.GenericBeanDefinition;
 import org.springframework.context.support.GenericApplicationContext;
@@ -119,9 +110,9 @@ public class ProjectGenerator {
 
 	/**
 	 * Return the {@link ProjectGenerationConfiguration} class names that should be
-	 * considered. By default, this method will load candidates using
-	 * {@link SpringFactoriesLoader} with {@link ProjectGenerationConfiguration} and
-	 * exclude those which are not matched by the
+	 * considered. By default, this method will load candidates from
+	 * {@code META-INF/spring/io.spring.initializr.generator.project.ProjectGenerationConfiguration.imports}
+	 * files and exclude those which are not matched by the
 	 * {@link ProjectGenerationConfigurationTypeFilter}, also loaded by
 	 * {@link SpringFactoriesLoader}.
 	 * @param description the description of the project to generate
@@ -137,7 +128,7 @@ public class ProjectGenerator {
 		}).toList();
 	}
 
-	private Class<?> resolveClass(String candidate) {
+	private @Nullable Class<?> resolveClass(String candidate) {
 		try {
 			return ClassUtils.forName(candidate, getClass().getClassLoader());
 		}
@@ -146,10 +137,8 @@ public class ProjectGenerator {
 		}
 	}
 
-	@SuppressWarnings("deprecation")
 	List<String> getProjectGenerationConfigurationFactoryNames() {
-		return SpringFactoriesLoader.loadFactoryNames(ProjectGenerationConfiguration.class,
-				getClass().getClassLoader());
+		return ConfigurationCandidates.load(getClass().getClassLoader());
 	}
 
 	ProjectGenerationConfigurationTypeFilter getProjectGenerationConfigurationExclusionFilter() {

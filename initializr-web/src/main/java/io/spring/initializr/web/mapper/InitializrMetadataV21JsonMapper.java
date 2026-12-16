@@ -1,28 +1,18 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.mapper;
 
 import java.util.List;
 
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.spring.initializr.generator.version.Version.Format;
 import io.spring.initializr.generator.version.VersionRange;
 import io.spring.initializr.metadata.Dependency;
 import io.spring.initializr.metadata.Type;
+import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.node.ObjectNode;
 
 import org.springframework.hateoas.TemplateVariable;
 import org.springframework.hateoas.TemplateVariables;
@@ -50,7 +40,7 @@ public class InitializrMetadataV21JsonMapper extends InitializrMetadataV2JsonMap
 	}
 
 	@Override
-	protected ObjectNode links(ObjectNode parent, List<Type> types, String appUrl) {
+	protected ObjectNode links(ObjectNode parent, List<Type> types, @Nullable String appUrl) {
 		ObjectNode links = super.links(parent, types, appUrl);
 		links.set("dependencies", dependenciesLink(appUrl));
 		parent.set("_links", links);
@@ -69,11 +59,21 @@ public class InitializrMetadataV21JsonMapper extends InitializrMetadataV2JsonMap
 		return content;
 	}
 
+	/**
+	 * Format the given version range, for example {@code [3.0.0.RELEASE,3.1.0.M1)}.
+	 * @param versionRange the version range
+	 * @return the formatted version range
+	 */
 	protected String formatVersionRange(VersionRange versionRange) {
 		return versionRange.format(Format.V1).toRangeString();
 	}
 
-	protected ObjectNode dependenciesLink(String appUrl) {
+	/**
+	 * Create the templated link to the dependencies endpoint.
+	 * @param appUrl the URL of the application, or {@code null}
+	 * @return the link
+	 */
+	protected ObjectNode dependenciesLink(@Nullable String appUrl) {
 		String uri = (appUrl != null) ? appUrl + "/dependencies" : "/dependencies";
 		UriTemplate uriTemplate = UriTemplate.of(uri, getDependenciesVariables());
 		ObjectNode result = nodeFactory().objectNode();

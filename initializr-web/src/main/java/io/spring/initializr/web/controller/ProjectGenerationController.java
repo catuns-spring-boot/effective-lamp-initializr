@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.web.controller;
@@ -49,9 +38,11 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -66,6 +57,7 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * @param <R> the {@link ProjectRequest} type to use to bind request parameters
  * @author Stephane Nicoll
+ * @author Moritz Halbritter
  */
 @RestController
 public abstract class ProjectGenerationController<R extends ProjectRequest> {
@@ -84,7 +76,7 @@ public abstract class ProjectGenerationController<R extends ProjectRequest> {
 
 	@ModelAttribute
 	R projectRequest(@RequestHeader Map<String, String> headers,
-			@RequestParam(name = "style", required = false) String style) {
+			@RequestParam(name = "style", required = false) @Nullable String style) {
 		if (style != null) {
 			throw new InvalidProjectRequestException("Dependencies must be specified using 'dependencies'");
 		}
@@ -103,12 +95,23 @@ public abstract class ProjectGenerationController<R extends ProjectRequest> {
 		return this.metadataProvider.get();
 	}
 
+	/**
+	 * Handle an invalid project request.
+	 * @param response the response
+	 * @param ex the exception
+	 * @throws IOException if sending the error fails
+	 */
 	@ExceptionHandler
 	public void invalidProjectRequest(HttpServletResponse response, InvalidProjectRequestException ex)
 			throws IOException {
 		response.sendError(HttpStatus.BAD_REQUEST.value(), ex.getMessage());
 	}
 
+	/**
+	 * Generate a Maven {@code pom.xml}.
+	 * @param request the project request
+	 * @return the {@code pom.xml}
+	 */
 	@RequestMapping(path = { "/pom", "/pom.xml" }, method = { RequestMethod.GET, RequestMethod.POST })
 	public ResponseEntity<byte[]> pom(R request) {
 		request.setType("maven-build");
@@ -116,6 +119,11 @@ public abstract class ProjectGenerationController<R extends ProjectRequest> {
 		return createResponseEntity(mavenPom, "application/octet-stream", "pom.xml");
 	}
 
+	/**
+	 * Generate a Gradle {@code build.gradle}.
+	 * @param request the project request
+	 * @return the {@code build.gradle}
+	 */
 	@RequestMapping(path = { "/build", "/build.gradle" }, method = { RequestMethod.GET, RequestMethod.POST })
 	public ResponseEntity<byte[]> gradle(R request) {
 		request.setType("gradle-build");
@@ -123,23 +131,47 @@ public abstract class ProjectGenerationController<R extends ProjectRequest> {
 		return createResponseEntity(gradleBuild, "application/octet-stream", "build.gradle");
 	}
 
+	/**
+	 * Generate a project as zip archive.
+	 * @param request the project request
+	 * @return the zip archive
+	 * @throws IOException if creating the archive fails
+	 */
 	@RequestMapping(path = "/starter.zip", method = { RequestMethod.GET, RequestMethod.POST })
 	public ResponseEntity<byte[]> springZip(R request) throws IOException {
 		ProjectGenerationResult result = this.projectGenerationInvoker.invokeProjectStructureGeneration(request);
-		Path archive = createArchive(result, "zip", ZipArchiveOutputStream::new, ZipArchiveEntry::new,
-				ZipArchiveEntry::setUnixMode);
-		return upload(archive, result.getRootDirectory(),
-				generateFileName(result.getProjectDescription().getArtifactId(), "zip"), "application/zip");
+		try {
+			Path archive = createArchive(result, "zip", ZipArchiveOutputStream::new, ZipArchiveEntry::new,
+					ZipArchiveEntry::setUnixMode);
+			String artifactId = result.getProjectDescription().getArtifactId();
+			Assert.state(artifactId != null, "'artifactId' must not be null");
+			return upload(archive, generateFileName(artifactId, "zip"), "application/zip");
+		}
+		finally {
+			this.projectGenerationInvoker.cleanTempFiles(result.getRootDirectory());
+		}
 	}
 
+	/**
+	 * Generate a project as tgz archive.
+	 * @param request the project request
+	 * @return the tgz archive
+	 * @throws IOException if creating the archive fails
+	 */
 	@RequestMapping(path = "/starter.tgz", method = { RequestMethod.GET, RequestMethod.POST },
 			produces = "application/x-compress")
 	public ResponseEntity<byte[]> springTgz(R request) throws IOException {
 		ProjectGenerationResult result = this.projectGenerationInvoker.invokeProjectStructureGeneration(request);
-		Path archive = createArchive(result, "tar.gz", this::createTarArchiveOutputStream, TarArchiveEntry::new,
-				TarArchiveEntry::setMode);
-		return upload(archive, result.getRootDirectory(),
-				generateFileName(result.getProjectDescription().getArtifactId(), "tar.gz"), "application/x-compress");
+		try {
+			Path archive = createArchive(result, "tar.gz", this::createTarArchiveOutputStream, TarArchiveEntry::new,
+					TarArchiveEntry::setMode);
+			String artifactId = result.getProjectDescription().getArtifactId();
+			Assert.state(artifactId != null, "'artifactId' must not be null");
+			return upload(archive, generateFileName(artifactId, "tar.gz"), "application/x-compress");
+		}
+		finally {
+			this.projectGenerationInvoker.cleanTempFiles(result.getRootDirectory());
+		}
 	}
 
 	private TarArchiveOutputStream createTarArchiveOutputStream(OutputStream output) {
@@ -199,24 +231,27 @@ public abstract class ProjectGenerationController<R extends ProjectRequest> {
 	}
 
 	private String generateFileName(String artifactId, String extension) {
-		String candidate = (StringUtils.hasText(artifactId) ? artifactId
-				: this.metadataProvider.get().getArtifactId().getContent());
+		String candidate = (StringUtils.hasText(artifactId) ? artifactId : getDefaultArtifactId());
 		return URLEncoder.encode(candidate, StandardCharsets.UTF_8) + "." + extension;
+	}
+
+	private String getDefaultArtifactId() {
+		String content = this.metadataProvider.get().getArtifactId().getContent();
+		Assert.state(content != null, "'content' must not be null");
+		return content;
 	}
 
 	private static String getWrapperScript(ProjectDescription description) {
 		BuildSystem buildSystem = description.getBuildSystem();
+		Assert.state(buildSystem != null, "'buildSystem' must not be null");
 		String script = buildSystem.id().equals(MavenBuildSystem.ID) ? "mvnw" : "gradlew";
 		return (description.getBaseDirectory() != null) ? description.getBaseDirectory() + "/" + script : script;
 	}
 
-	private ResponseEntity<byte[]> upload(Path archive, Path dir, String fileName, String contentType)
-			throws IOException {
+	private ResponseEntity<byte[]> upload(Path archive, String fileName, String contentType) throws IOException {
 		byte[] bytes = Files.readAllBytes(archive);
-		logger.info(String.format("Uploading: %s (%s bytes)", archive, bytes.length));
-		ResponseEntity<byte[]> result = createResponseEntity(bytes, contentType, fileName);
-		this.projectGenerationInvoker.cleanTempFiles(dir);
-		return result;
+		logger.info("Uploading: %s (%s bytes)".formatted(archive, bytes.length));
+		return createResponseEntity(bytes, contentType, fileName);
 	}
 
 	private ResponseEntity<byte[]> createResponseEntity(byte[] content, String contentType, String fileName) {

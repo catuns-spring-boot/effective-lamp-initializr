@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.metadata;
@@ -20,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.util.StringUtils;
@@ -170,50 +160,54 @@ public class InitializrProperties extends InitializrConfiguration {
 		/**
 		 * Element title.
 		 */
-		private String title;
+		private @Nullable String title;
 
 		/**
 		 * Element description.
 		 */
-		private String description;
+		private @Nullable String description;
 
 		/**
 		 * Element default value.
 		 */
-		private String value;
+		private @Nullable String value;
 
 		/**
 		 * Create a new instance with the given value.
 		 * @param value the value
 		 */
-		public SimpleElement(String value) {
+		public SimpleElement(@Nullable String value) {
 			this.value = value;
 		}
 
-		public String getTitle() {
+		public @Nullable String getTitle() {
 			return this.title;
 		}
 
-		public void setTitle(String title) {
+		public void setTitle(@Nullable String title) {
 			this.title = title;
 		}
 
-		public String getDescription() {
+		public @Nullable String getDescription() {
 			return this.description;
 		}
 
-		public void setDescription(String description) {
+		public void setDescription(@Nullable String description) {
 			this.description = description;
 		}
 
-		public String getValue() {
+		public @Nullable String getValue() {
 			return this.value;
 		}
 
-		public void setValue(String value) {
+		public void setValue(@Nullable String value) {
 			this.value = value;
 		}
 
+		/**
+		 * Apply the non-empty values of this element to the given capability.
+		 * @param capability the capability to update
+		 */
 		public void apply(TextCapability capability) {
 			if (StringUtils.hasText(this.title)) {
 				capability.setTitle(this.title);
@@ -221,7 +215,7 @@ public class InitializrProperties extends InitializrConfiguration {
 			if (StringUtils.hasText(this.description)) {
 				capability.setDescription(this.description);
 			}
-			if (StringUtils.hasText(this.value)) {
+			if (this.value != null) {
 				capability.setContent(this.value);
 			}
 		}

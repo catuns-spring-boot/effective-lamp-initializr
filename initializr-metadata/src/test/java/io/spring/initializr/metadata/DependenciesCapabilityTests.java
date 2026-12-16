@@ -1,17 +1,6 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.metadata;
@@ -101,8 +90,12 @@ class DependenciesCapabilityTests {
 		capability.getContent().add(group);
 		capability.validate();
 
-		assertThat(capability.get("first").getCompatibilityRange()).isEqualTo("1.2.0.RELEASE");
-		assertThat(capability.get("second").getCompatibilityRange()).isEqualTo("1.2.3.RELEASE");
+		first = capability.get("first");
+		assertThat(first).isNotNull();
+		assertThat(first.getCompatibilityRange()).isEqualTo("1.2.0.RELEASE");
+		second = capability.get("second");
+		assertThat(second).isNotNull();
+		assertThat(second.getCompatibilityRange()).isEqualTo("1.2.3.RELEASE");
 	}
 
 	@Test
@@ -117,8 +110,12 @@ class DependenciesCapabilityTests {
 		capability.getContent().add(group);
 		capability.validate();
 
-		assertThat(capability.get("first").getBom()).isEqualTo("test-bom");
-		assertThat(capability.get("second").getBom()).isEqualTo("da-bom");
+		first = capability.get("first");
+		assertThat(first).isNotNull();
+		assertThat(first.getBom()).isEqualTo("test-bom");
+		second = capability.get("second");
+		assertThat(second).isNotNull();
+		assertThat(second.getBom()).isEqualTo("da-bom");
 	}
 
 	@Test
@@ -133,8 +130,12 @@ class DependenciesCapabilityTests {
 		capability.getContent().add(group);
 		capability.validate();
 
-		assertThat(capability.get("first").getRepository()).isEqualTo("test-repo");
-		assertThat(capability.get("second").getRepository()).isEqualTo("da-repo");
+		first = capability.get("first");
+		assertThat(first).isNotNull();
+		assertThat(first.getRepository()).isEqualTo("test-repo");
+		second = capability.get("second");
+		assertThat(second).isNotNull();
+		assertThat(second.getRepository()).isEqualTo("da-repo");
 	}
 
 	private static DependenciesCapability createDependenciesCapability(String groupName, Dependency... dependencies) {

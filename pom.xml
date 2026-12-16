@@ -40,6 +40,7 @@
 		<git.developerConnection>scm:git:ssh://git@github.com/catuns-spring-boot/effective-lamp-initializr.git</git.developerConnection>
 		<main.basedir>${basedir}</main.basedir>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<project.build.outputTimestamp>1980-02-01T00:00:00Z</project.build.outputTimestamp>
 	</properties>
 
 	<modules>
@@ -107,7 +108,7 @@
 				</property>
 			</activation>
 			<properties>
-				<spring-javaformat.version>0.0.47</spring-javaformat.version>
+				<spring-javaformat.version>0.0.48</spring-javaformat.version>
 				<nohttp-checkstyle.version>0.0.11</nohttp-checkstyle.version>
 			</properties>
 			<build>

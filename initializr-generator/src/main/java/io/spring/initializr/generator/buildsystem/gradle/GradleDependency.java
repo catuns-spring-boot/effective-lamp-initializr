@@ -1,23 +1,13 @@
 /*
- * Copyright 2012 - present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package io.spring.initializr.generator.buildsystem.gradle;
 
 import io.spring.initializr.generator.buildsystem.Dependency;
 import io.spring.initializr.generator.buildsystem.DependencyScope;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Gradle-specific {@link Dependency}.
@@ -26,7 +16,7 @@ import io.spring.initializr.generator.buildsystem.DependencyScope;
  */
 public class GradleDependency extends Dependency {
 
-	private final String configuration;
+	private final @Nullable String configuration;
 
 	protected GradleDependency(Builder builder) {
 		super(builder);
@@ -59,7 +49,7 @@ public class GradleDependency extends Dependency {
 	 * dependency.
 	 * @return the custom configuration name to use or {@code null}
 	 */
-	public String getConfiguration() {
+	public @Nullable String getConfiguration() {
 		return this.configuration;
 	}
 
@@ -70,7 +60,7 @@ public class GradleDependency extends Dependency {
 	 */
 	public static class Builder extends Dependency.Builder<Builder> {
 
-		private String configuration;
+		private @Nullable String configuration;
 
 		protected Builder(String groupId, String artifactId) {
 			super(groupId, artifactId);
@@ -82,7 +72,7 @@ public class GradleDependency extends Dependency {
 		 * @param configuration the name of the configuration to use
 		 * @return this for method chaining
 		 */
-		public Builder configuration(String configuration) {
+		public Builder configuration(@Nullable String configuration) {
 			this.configuration = configuration;
 			return self();
 		}
@@ -90,8 +80,8 @@ public class GradleDependency extends Dependency {
 		@Override
 		protected Builder initialize(Dependency dependency) {
 			super.initialize(dependency);
-			if (dependency instanceof GradleDependency) {
-				configuration(((GradleDependency) dependency).getConfiguration());
+			if (dependency instanceof GradleDependency gradleDependency) {
+				configuration(gradleDependency.getConfiguration());
 			}
 			return self();
 		}
